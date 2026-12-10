@@ -66,7 +66,7 @@ export function createRenderer(pageUrl: string, chrome: string | undefined) {
   }
 
   type Win = {
-    renderScene: (s: unknown, f: string) => Promise<string>
+    renderScene: (s: unknown, f: string, k?: number) => Promise<string>
     revealStart: (s: unknown) => Promise<number>
     revealFrame: (k: number) => Promise<string>
     animStart: (spec: unknown, drawings: unknown) => Promise<number>
@@ -79,8 +79,8 @@ export function createRenderer(pageUrl: string, chrome: string | undefined) {
   const jpeg = (b64: string) => new Blob([Buffer.from(b64, "base64")], { type: "image/jpeg" })
 
   return {
-    async image(scene: unknown, format: Format): Promise<Blob | string> {
-      const out = await enqueue((page) => page.evaluate((s, f) => (window as unknown as Win).renderScene(s, f), scene, format))
+    async image(scene: unknown, format: Format, scale?: number): Promise<Blob | string> {
+      const out = await enqueue((page) => page.evaluate((s, f, k) => (window as unknown as Win).renderScene(s, f, k), scene, format, scale))
       return format === "png" ? png(out) : out
     },
     /**

@@ -361,6 +361,26 @@ export async function createApp(data: string, config: Config) {
       }
     }
 
+    // Bản vẽ tạo bằng dòng lệnh chưa từng mở trong trình soạn nên chưa có ảnh nhỏ: dựng ngay lúc cần.
+    // Địa chỉ có ?v=thời-gian-sửa nên trình duyệt giữ ảnh cho tới khi bản vẽ đổi.
+    if (url.pathname === "/api/thumb" && req.method === "GET") {
+      const stored = await handle(req)
+      if (stored.status !== 404) return stored
+      const file = await handle(new Request(new URL(`/api/file?path=${encodeURIComponent(url.searchParams.get("path") ?? "")}`, url)))
+      if (!file.ok) return stored
+      try {
+        const scene = await file.json()
+        if (!scene.elements?.some((e: { isDeleted?: boolean }) => !e.isDeleted)) return stored
+        // Cỡ ảnh nhỏ cố định (~640 px ngang) dù bản vẽ nhỏ hay lớn: nhỏ thì phóng lên, lớn thì thu xuống.
+        const live = scene.elements.filter((e: { isDeleted?: boolean }) => !e.isDeleted) as { x: number; width: number }[]
+        const span = Math.max(1, Math.max(...live.map((e) => e.x + e.width)) - Math.min(...live.map((e) => e.x)))
+        const out = (await render.image(scene, "png", Math.min(4, Math.max(0.1, 640 / span)))) as Blob
+        return new Response(out, { headers: { "content-type": "image/png", "cache-control": "private, max-age=31536000, immutable" } })
+      } catch {
+        return stored
+      }
+    }
+
     if (url.pathname === "/api/render" && req.method === "GET") {
       const format = url.searchParams.get("format") ?? "png"
       if (format !== "png" && format !== "svg") return fail(400, "format must be png or svg")
