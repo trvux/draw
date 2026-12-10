@@ -130,3 +130,93 @@ body .excalidraw .Card {
   --card-color-darker: var(--color-primary-darker) !important;
   --card-color-darkest: var(--color-primary-darkest) !important;
 }
+
+/* Toast theo Excalidraw: "đảo" nổi, ô icon tím nhạt, hành động là chữ tím. */
+body [data-sonner-toaster] {
+  --width: 300px;
+  font-family: inherit;
+}
+
+body [data-sonner-toaster] [data-sonner-toast].cn-toast {
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow:
+    0 0 1px rgb(0 0 0 / 0.17),
+    0 0 3px rgb(0 0 0 / 0.08),
+    0 7px 14px rgb(0 0 0 / 0.05);
+
+  [data-icon] {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    border-radius: 8px;
+    background: color-mix(in oklab, var(--primary) 14%, transparent);
+    color: var(--primary);
+
+    svg {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+    }
+  }
+
+  &[data-type="error"] [data-icon] {
+    background: color-mix(in oklab, var(--destructive) 14%, transparent);
+    color: var(--destructive);
+  }
+
+  [data-content] {
+    flex: 1;
+    min-width: 0;
+    gap: 0;
+  }
+
+  [data-title] {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 17px;
+  }
+
+  [data-description] {
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    line-height: 15px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-button] {
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 600;
+    transition: background-color 0.15s;
+
+    &:hover {
+      background: color-mix(in oklab, var(--primary) 14%, transparent);
+    }
+  }
+}
+
+/* Trượt vào từ mép phải, và rút ra cũng về bên phải (mặc định là trồi từ dưới lên). */
+body [data-sonner-toaster] [data-sonner-toast].cn-toast {
+  &[data-mounted="false"],
+  &[data-removed="true"][data-swipe-out="false"][data-front="true"] {
+    --y: translateX(calc(100% + 80px));
+  }
+
+  &[data-removed="true"][data-swipe-out="false"][data-front="false"] {
+    --y: translate(calc(100% + 80px), calc(var(--lift) * var(--offset)));
+  }
+}

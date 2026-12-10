@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react"
 import { flushSync } from "react-dom"
+import { FolderInputIcon, FolderPlusIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 
 import { AppSidebar } from "@/components/app-sidebar"
@@ -79,11 +80,12 @@ export function App() {
     const renamed = parentOf(from) === parentOf(to)
     void change(from, to, async () => {
       await api.move(from, to)
-      toast.success(
-        renamed
-          ? `Renamed to “${nameOf(to)}”`
-          : `Moved “${nameOf(to)}” to ${parentOf(to) || "the top level"}`
-      )
+      toast(renamed ? "Renamed" : "Moved", {
+        icon: renamed ? <PencilIcon /> : <FolderInputIcon />,
+        description: renamed
+          ? `${nameOf(from)} → ${nameOf(to)}`
+          : `${nameOf(to)} → ${parentOf(to) || "top level"}`,
+      })
     })
   }
 
@@ -109,7 +111,10 @@ export function App() {
         submit: async (name) => {
           try {
             await api.create(join(parent, name), true)
-            toast.success(`Created “${name}”`)
+            toast(parent ? "Folder created" : "Project created", {
+              icon: <FolderPlusIcon />,
+              description: name,
+            })
             await refresh()
             go({ type: "folder", path: join(parent, name) })
           } catch (e) {
@@ -129,7 +134,9 @@ export function App() {
     remove: (path) =>
       void change(path, "", async () => {
         const { id } = await api.remove(path)
-        toast(`Moved “${nameOf(path)}” to trash`, {
+        toast("Moved to trash", {
+          icon: <Trash2Icon />,
+          description: nameOf(path),
           duration: 8000,
           action: { label: "Undo", onClick: () => void api.restore(id).then(refresh, fail) },
         })
@@ -186,7 +193,11 @@ export function App() {
         />
         <NameDialog request={naming} onClose={() => setNaming(null)} />
         <TrashDialog open={trashOpen} onClose={() => setTrashOpen(false)} onRestored={refresh} />
-        <Toaster />
+        {/* Trong khung vẽ, góc đó có nút trợ giúp (máy tính) và thanh công cụ (điện thoại). */}
+        <Toaster
+          offset={{ bottom: 16, right: view.type === "drawing" ? 64 : 16 }}
+          mobileOffset={{ left: 12, right: 12, bottom: view.type === "drawing" ? 72 : 12 }}
+        />
       </SidebarProvider>
     </TooltipProvider>
   )
