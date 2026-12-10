@@ -6,7 +6,7 @@ import {
   serializeAsJSON,
 } from "@excalidraw/excalidraw"
 import "@excalidraw/excalidraw/index.css"
-import { CheckIcon, GitBranchIcon, LogOutIcon, UserPlusIcon } from "lucide-react"
+import { CheckIcon, GitBranchIcon, LogOutIcon, PencilIcon, UserPlusIcon } from "lucide-react"
 import {
   memo,
   useCallback,
@@ -263,6 +263,7 @@ function Editor({
           <MainMenu.Separator />
           <MainMenu.ItemLink href="https://github.com/trvux/draw" icon={<GitBranchIcon />}>GitHub</MainMenu.ItemLink>
           <MainMenu.ItemLink href="https://x.com/_trvux" icon={<UserPlusIcon />}>Follow me</MainMenu.ItemLink>
+          <MainMenu.Item onSelect={onRename} icon={<PencilIcon />}>Rename</MainMenu.Item>
           <MainMenu.Item onSelect={signOut} icon={<LogOutIcon />}>Sign out</MainMenu.Item>
         </MainMenu>
       </Excalidraw>
@@ -273,7 +274,7 @@ function Editor({
         path={path}
         onBack={onBack}
         onRename={onRename}
-        className="absolute! top-[calc(1rem+env(safe-area-inset-top))] left-[calc(3.75rem+env(safe-area-inset-left))] z-3 max-w-[max(2.25rem,calc(50%-305px-3.75rem))] overflow-hidden group-has-[.excalidraw--mobile]/editor:top-[calc(4.5rem+env(safe-area-inset-top))] group-has-[.excalidraw--mobile]/editor:left-[calc(0.75rem+env(safe-area-inset-left))] group-has-[.excalidraw--mobile]/editor:max-w-[calc(100%-5.5rem)]"
+        className="absolute! top-[calc(1rem+env(safe-area-inset-top))] left-[calc(3.75rem+env(safe-area-inset-left))] z-3 max-w-[max(3.75rem,calc(50%-305px-3.75rem))] overflow-hidden group-has-[.excalidraw--mobile]/editor:top-[calc(4.5rem+env(safe-area-inset-top))] group-has-[.excalidraw--mobile]/editor:left-[calc(0.75rem+env(safe-area-inset-left))] group-has-[.excalidraw--mobile]/editor:max-w-[calc(100%-5.5rem)]"
       >
         {/* Điện thoại: menu, undo, redo thay thanh đáy của Excalidraw. */}
         <div className="hidden group-has-[.excalidraw--mobile]/editor:contents">
