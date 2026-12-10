@@ -86,7 +86,7 @@
     --float-after-menu: 3.5rem;
     --float-pill-min: 3.75rem;
     --float-after-history: 15rem;
-    --toolbar-half-width: 305px;
+    --toolbar-half-width: 275px;
 }
 
 .dark {
@@ -173,6 +173,11 @@ body .excalidraw.theme--dark {
     --button-gray-2: var(--border);
     --border-radius-md: var(--radius-md);
     --border-radius-lg: var(--radius-xl);
+}
+
+/* Hàng công cụ gốc được thay bằng Toolbar của app (chỉ ở bố cục máy tính; điện thoại giữ bản gốc). */
+body .excalidraw:not(.excalidraw--mobile) .App-toolbar {
+    display: none;
 }
 
 /* Giao diện của Excalidraw dùng chung font với app. */

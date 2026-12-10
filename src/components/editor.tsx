@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner"
 
 import { EditorBar } from "@/components/editor-bar"
+import { Toolbar } from "@/components/toolbar"
 import { Minimap } from "@/components/minimap"
 import { MobileTools } from "@/components/mobile-tools"
 import { api, saver, saveState } from "@/lib/api"
@@ -81,6 +82,7 @@ function Editor({
   const queue = useRef(Promise.resolve())
   const excalidraw =
     useRef<Parameters<NonNullable<Props["excalidrawAPI"]>>[0]>(null)
+  const [canvas, setCanvas] = useState<Parameters<NonNullable<Props["excalidrawAPI"]>>[0] | null>(null)
   const name = path.split("/").pop()!
 
   /** Bấm chuột vào công cụ ảnh: chọn file xong đặt thẳng giữa màn hình, khỏi bấm thêm. */
@@ -215,7 +217,10 @@ function Editor({
       onKeyDownCapture={imageShortcut}
     >
       <Excalidraw
-        excalidrawAPI={(editor) => (excalidraw.current = editor)}
+        excalidrawAPI={(editor) => {
+          excalidraw.current = editor
+          setCanvas(editor)
+        }}
         initialData={data}
         theme={dark ? "dark" : "light"}
         name={name}
@@ -268,6 +273,10 @@ function Editor({
         </MainMenu>
       </Excalidraw>
       <Minimap editor={excalidraw} dark={dark} />
+      {/* Thanh công cụ của app: giữa hàng trên, ngang nút menu. Điện thoại vẫn dùng hàng công cụ gốc của Excalidraw. */}
+      <div className="pointer-events-none absolute top-(--float-edge) left-1/2 z-3 -translate-x-1/2 group-has-[.excalidraw--mobile]/editor:hidden">
+        <Toolbar api={canvas} />
+      </div>
       {/* Quay lại và tên nằm ngay phải nút menu, trên cùng hàng: menu và bảng thuộc tính của Excalidraw mở xuống dưới nên không bị che.
           Màn hẹp thì tên co lại, còn mỗi nút quay lại. Điện thoại: hàng công cụ trên kín bề ngang nên đảo xuống dưới nút menu. */}
       <EditorBar

@@ -79,7 +79,7 @@ lucide-react. `size-4` (16) in controls, `size-5` (20) for page-level actions, `
 | Minimap toggle | right of undo/redo, bottom row | circle |
 | Minimap panel | above its toggle | `rounded-xl` |
 
-Layout variables: `--float-size` 2.25rem, `--float-edge` 1rem, `--float-after-menu` 3.5rem, `--float-pill-min` 3.75rem, `--float-after-history` 15rem, `--toolbar-half-width` 305px. Never put an overlay in the left column under the menu button: the menu and properties panel open there.
+Layout variables: `--float-size` 2.25rem, `--float-edge` 1rem, `--float-after-menu` 3.5rem, `--float-pill-min` 3.75rem, `--float-after-history` 15rem, `--toolbar-half-width` 275px. Never put an overlay in the left column under the menu button: the menu and properties panel open there.
 
 ## 12. Shadcn first
 Build with `components/ui/` parts (add via the shadcn CLI), then style only through tokens and the classes above. A new look comes from tokens, not per-component overrides.
