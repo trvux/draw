@@ -1,5 +1,5 @@
-import { FileIcon, FolderIcon } from "lucide-react"
-import { useEffect, useState } from "react"
+import { FileIcon, FolderIcon, RotateCcwIcon, Trash2Icon } from "lucide-react"
+import { useEffect, useState, type ReactNode } from "react"
 import { toast } from "sonner"
 
 import {
@@ -32,10 +32,10 @@ export function TrashDialog({
     if (open) api.trash().then(setItems, (e) => toast.error(e.message))
   }, [open])
 
-  async function run(action: Promise<unknown>, done: string) {
+  async function run(action: Promise<unknown>, done: string, name: string, icon: ReactNode) {
     try {
       await action
-      toast.success(done)
+      toast(done, { icon, description: name })
       setItems(await api.trash())
       onRestored()
     } catch (e) {
@@ -55,7 +55,7 @@ export function TrashDialog({
             <li key={item.id} className="flex items-center gap-2">
               {item.dir ? <FolderIcon className="size-4" /> : <FileIcon className="size-4" />}
               <span className="min-w-0 flex-1 truncate">{item.path}</span>
-              <Button variant="outline" size="sm" onClick={() => run(api.restore(item.id), `Restored “${item.path}”`)}>
+              <Button variant="outline" size="sm" onClick={() => run(api.restore(item.id), "Restored", item.path, <RotateCcwIcon />)}>
                 Restore
               </Button>
               <AlertDialog>
@@ -71,7 +71,7 @@ export function TrashDialog({
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => run(api.purge(item.id), `Deleted “${item.path}” forever`)}>
+                    <AlertDialogAction onClick={() => run(api.purge(item.id), "Deleted forever", item.path, <Trash2Icon />)}>
                       Delete forever
                     </AlertDialogAction>
                   </AlertDialogFooter>
