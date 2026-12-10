@@ -1,5 +1,5 @@
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types"
-import { HelpCircleIcon, MinusIcon, PlusIcon, Redo2Icon, Undo2Icon } from "lucide-react"
+import { BookOpenIcon, HelpCircleIcon, MinusIcon, PlusIcon, Redo2Icon, Undo2Icon } from "lucide-react"
 import { useEffect, useState, type RefObject } from "react"
 
 import { HISTORY, useHistory } from "@/components/mobile-tools"
@@ -61,6 +61,19 @@ export function HelpButton({ root }: { root: RefObject<HTMLElement | null> }) {
       onClick={() => root.current?.querySelector<HTMLButtonElement>(".help-icon")?.click()}
     >
       <HelpCircleIcon />
+    </Button>
+  )
+}
+
+/** Nút Library góc trên phải thay cho nút gốc; mở thanh bên mặc định của Excalidraw. */
+export function LibraryButton({ api }: { api: ExcalidrawImperativeAPI | null }) {
+  return (
+    <Button
+      variant="secondary"
+      className="pointer-events-auto h-(--float-size) rounded-full px-3 shadow-island"
+      onClick={() => api?.toggleSidebar({ name: "default" })}
+    >
+      <BookOpenIcon /> Library
     </Button>
   )
 }

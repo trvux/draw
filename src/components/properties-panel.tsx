@@ -6,10 +6,12 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   MinusIcon,
+  PlusIcon,
 } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
+import { EDGES, FILL, HEAD, ROUGH, STYLE, WIDTH } from "@/components/prop-icons"
 import { BACKGROUND, STROKE } from "@/lib/palette"
 
 type Api = ExcalidrawImperativeAPI
@@ -30,6 +32,8 @@ type Values = {
   family: number
   size: number
   align: string
+  start: string
+  end: string
   kinds: Set<string>
 }
 
@@ -40,6 +44,7 @@ function read(api: Api): Values | null {
   const tool = app.activeTool.type
   if (chosen.length === 0 && !SHAPES.includes(tool)) return null
   const first = chosen[0]
+  const arrow = chosen.find((e) => e.type === "arrow") as (El & { startArrowhead: string | null; endArrowhead: string | null }) | undefined
   const text = chosen.find((e) => e.type === "text") as (El & { fontFamily: number; fontSize: number; textAlign: string }) | undefined
   return {
     stroke: first?.strokeColor ?? app.currentItemStrokeColor,
@@ -53,6 +58,8 @@ function read(api: Api): Values | null {
     family: text?.fontFamily ?? app.currentItemFontFamily,
     size: text?.fontSize ?? app.currentItemFontSize,
     align: text?.textAlign ?? app.currentItemTextAlign,
+    start: String(arrow?.startArrowhead ?? (first ? "none" : app.currentItemStartArrowhead ?? "none")),
+    end: String(arrow?.endArrowhead ?? (first ? "none" : app.currentItemEndArrowhead ?? "arrow")),
     kinds: new Set(chosen.length ? chosen.map((e) => e.type) : [tool]),
   }
 }
@@ -155,9 +162,9 @@ export function PropertiesPanel({ api }: { api: Api | null }) {
           <Choices
             value={values.fill}
             options={[
-              ["hachure", "Hatch"],
-              ["cross-hatch", "Cross"],
-              ["solid", "Solid"],
+              ["hachure", "Hatch", FILL.hachure],
+              ["cross-hatch", "Cross-hatch", FILL["cross-hatch"]],
+              ["solid", "Solid", FILL.solid],
             ]}
             onPick={(v) => change(api, { fillStyle: v }, { currentItemFillStyle: v })}
           />
@@ -207,9 +214,9 @@ export function PropertiesPanel({ api }: { api: Api | null }) {
             <Choices
               value={String(values.width)}
               options={[
-                ["1", "Thin"],
-                ["2", "Bold"],
-                ["4", "Extra"],
+                ["1", "Thin", WIDTH(1)],
+                ["2", "Bold", WIDTH(2.5)],
+                ["4", "Extra bold", WIDTH(4.5)],
               ]}
               onPick={(v) => change(api, { strokeWidth: Number(v) }, { currentItemStrokeWidth: Number(v) })}
             />
@@ -218,9 +225,9 @@ export function PropertiesPanel({ api }: { api: Api | null }) {
             <Choices
               value={values.style}
               options={[
-                ["solid", "Solid"],
-                ["dashed", "Dashed"],
-                ["dotted", "Dotted"],
+                ["solid", "Solid", STYLE.solid],
+                ["dashed", "Dashed", STYLE.dashed],
+                ["dotted", "Dotted", STYLE.dotted],
               ]}
               onPick={(v) => change(api, { strokeStyle: v }, { currentItemStrokeStyle: v })}
             />
@@ -229,9 +236,9 @@ export function PropertiesPanel({ api }: { api: Api | null }) {
             <Choices
               value={String(values.rough)}
               options={[
-                ["0", "Clean"],
-                ["1", "Artist"],
-                ["2", "Sketchy"],
+                ["0", "Architect", ROUGH["0"]],
+                ["1", "Artist", ROUGH["1"]],
+                ["2", "Cartoonist", ROUGH["2"]],
               ]}
               onPick={(v) => change(api, { roughness: Number(v) }, { currentItemRoughness: Number(v) })}
             />
@@ -241,8 +248,8 @@ export function PropertiesPanel({ api }: { api: Api | null }) {
               <Choices
                 value={values.round ? "round" : "sharp"}
                 options={[
-                  ["sharp", "Sharp"],
-                  ["round", "Round"],
+                  ["sharp", "Sharp", EDGES.sharp],
+                  ["round", "Round", EDGES.round],
                 ]}
                 onPick={(v) =>
                   change(
@@ -256,6 +263,29 @@ export function PropertiesPanel({ api }: { api: Api | null }) {
           )}
         </>
       )}
+      {kinds.has("arrow") && (
+        <>
+          {(["start", "end"] as const).map((side) => (
+            <Row key={side} label={side === "start" ? "Arrow start" : "Arrow end"}>
+              <Choices
+                value={values[side]}
+                options={[
+                  ["none", "None", HEAD.none],
+                  ["arrow", "Arrow", HEAD.arrow],
+                  ["bar", "Bar", HEAD.bar],
+                  ["dot", "Dot", HEAD.dot],
+                  ["triangle", "Triangle", HEAD.triangle],
+                ]}
+                onPick={(v) => {
+                  const head = v === "none" ? null : v
+                  const key = side === "start" ? "startArrowhead" : "endArrowhead"
+                  change(api, { [key]: head }, { [side === "start" ? "currentItemStartArrowhead" : "currentItemEndArrowhead"]: head })
+                }}
+              />
+            </Row>
+          ))}
+        </>
+      )}
       <Row label={`Opacity ${values.opacity}`}>
         <input
           type="range"
@@ -264,7 +294,7 @@ export function PropertiesPanel({ api }: { api: Api | null }) {
           step={10}
           value={values.opacity}
           aria-label="Opacity"
-          className="w-full accent-primary"
+          className="w-full accent-foreground"
           onChange={(e) => change(api, { opacity: Number(e.target.value) }, { currentItemOpacity: Number(e.target.value) })}
         />
       </Row>
@@ -309,11 +339,29 @@ function Swatches({ colors, value, onPick }: { colors: string[]; value: string; 
           aria-pressed={value === c}
           onClick={() => onPick(c)}
           className="grid size-7 place-items-center rounded-lg border outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:ring-2 aria-pressed:ring-ring"
-          style={c === "transparent" ? undefined : { background: c }}
         >
-          {c === "transparent" && <MinusIcon className="size-4 text-muted-foreground" />}
+          {c === "transparent" ? (
+            <MinusIcon className="size-4 text-muted-foreground" />
+          ) : (
+            // Excalidraw đảo màu nét ở chế độ tối; ô mẫu đảo theo để khớp màu thấy trên canvas.
+            <span className="size-full rounded-lg dark:[filter:invert(93%)_hue-rotate(180deg)]" style={{ background: c }} />
+          )}
         </button>
       ))}
+      <label
+        title="Custom colour"
+        className="relative grid size-7 cursor-pointer place-items-center overflow-hidden rounded-lg border text-muted-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+        style={!colors.includes(value) && value !== "transparent" ? { background: value } : undefined}
+      >
+        {(colors.includes(value) || value === "transparent") && <PlusIcon className="size-4" />}
+        <input
+          type="color"
+          aria-label="Custom colour"
+          value={/^#[0-9a-f]{6}$/i.test(value) ? value : STROKE[0]}  // design-ok: canvas colour
+          onChange={(e) => onPick(e.target.value)}
+          className="absolute inset-0 cursor-pointer opacity-0"
+        />
+      </label>
     </div>
   )
 }
@@ -324,21 +372,23 @@ function Choices({
   onPick,
 }: {
   value: string
-  options: [string, string][]
+  options: [string, string, ReactNode?][]
   onPick: (v: string) => void
 }) {
   return (
-    <div className="flex gap-1">
-      {options.map(([v, label]) => (
+    <div role="group" className="flex gap-0.5 rounded-full bg-muted p-0.5">
+      {options.map(([v, label, icon]) => (
         <Button
           key={v}
           size="sm"
-          variant={value === v ? "default" : "outline"}
+          variant="toggle"
           aria-pressed={value === v}
+          aria-label={label}
+          title={label}
           onClick={() => onPick(v)}
-          className="flex-1 px-2 text-xs"
+          className="h-7 flex-1 px-1 text-xs"
         >
-          {label}
+          {icon ?? label}
         </Button>
       ))}
     </div>

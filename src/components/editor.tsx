@@ -21,7 +21,7 @@ import { toast } from "sonner"
 
 import { EditorBar } from "@/components/editor-bar"
 import { PropertiesPanel } from "@/components/properties-panel"
-import { HelpButton, ZoomBar } from "@/components/zoom-bar"
+import { HelpButton, LibraryButton, ZoomBar } from "@/components/zoom-bar"
 import { Toolbar } from "@/components/toolbar"
 import { Minimap } from "@/components/minimap"
 import { MobileTools } from "@/components/mobile-tools"
@@ -285,6 +285,9 @@ function Editor({
       </div>
       <div className="pointer-events-none absolute bottom-(--float-edge) left-(--float-edge) z-3 group-has-[.excalidraw--mobile]/editor:hidden">
         <ZoomBar api={canvas} root={root} />
+      </div>
+      <div className="pointer-events-none absolute top-(--float-edge) right-(--float-edge) z-3 group-has-[.excalidraw--mobile]/editor:hidden">
+        <LibraryButton api={canvas} />
       </div>
       <div className="pointer-events-none absolute right-(--float-edge) bottom-(--float-edge) z-3 group-has-[.excalidraw--mobile]/editor:hidden">
         <HelpButton root={root} />

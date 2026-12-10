@@ -176,7 +176,7 @@ body .excalidraw.theme--dark {
 }
 
 /* Hàng công cụ gốc được thay bằng Toolbar của app (chỉ ở bố cục máy tính; điện thoại giữ bản gốc). */
-body .excalidraw:not(.excalidraw--mobile) :is(.App-toolbar, .selected-shape-actions, .layer-ui__wrapper__footer-left, .layer-ui__wrapper__footer-right) {
+body .excalidraw:not(.excalidraw--mobile) :is(.App-toolbar, .selected-shape-actions, .layer-ui__wrapper__footer-left, .layer-ui__wrapper__footer-right, .default-sidebar-trigger) {
     display: none;
 }
 

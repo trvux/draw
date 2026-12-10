@@ -80,6 +80,9 @@ lucide-react. `size-4` (16) in controls, `size-5` (20) for page-level actions, `
 | Properties panel (`properties-panel.tsx`) | left column under the top row, 14rem wide | `rounded-xl` container, pill choice buttons, swatches `rounded-lg` |
 | Zoom + history (`zoom-bar.tsx`) | bottom left | two pills |
 | Help | bottom right | circle |
+| Library button | top right | secondary pill; calls `toggleSidebar`, stock trigger hidden |
+
+Choice groups in the panel are segmented controls: `rounded-full bg-muted p-0.5` track, `Button variant="toggle"` inside (off = muted text, on = `bg-background` + island ring, never solid ink). Options show a preview icon (`prop-icons.tsx`) with the name in `title`/`aria-label`.
 | Minimap toggle | right of undo/redo, bottom row | circle |
 | Minimap panel | above its toggle | `rounded-xl` |
 
