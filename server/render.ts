@@ -1,4 +1,5 @@
 // Xuất bản vẽ ra PNG/SVG bằng Chromium không giao diện, nên ảnh giống hệt trên web.
+import { between } from "./video"
 import puppeteer, { type Browser, type Page } from "puppeteer-core"
 
 export type Format = "png" | "svg"
@@ -75,19 +76,44 @@ export function createRenderer(pageUrl: string, chrome: string | undefined) {
       const out = await enqueue((page) => page.evaluate((s, f) => (window as unknown as Win).renderScene(s, f), scene, format))
       return format === "png" ? png(out) : out
     },
-    /** Một ảnh PNG cho mỗi bước hiện dần của bản vẽ. */
-    /** Mỗi bản vẽ một khung (trạng thái cuối): làm hoạt hình tĩnh từ nhiều bản vẽ. */
-    async finals(scenes: unknown[], limit: number): Promise<Blob[]> {
-      if (scenes.length > limit) throw new Error(`At most ${limit} scenes per video`)
+    /**
+     * Mỗi bản vẽ một cảnh (trạng thái cuối). tween > 0: thêm tween khung chuyển động giữa hai cảnh cùng cấu trúc.
+     * Cảnh chính được giữ `hold` khung; khung chuyển động chỉ một.
+     */
+    async finals(scenes: unknown[], limit: number, tween = 0, hold = 1): Promise<Blob[]> {
+      const plan: { scene: unknown; key: boolean }[] = []
+      scenes.forEach((scene, i) => {
+        plan.push({ scene, key: true })
+        const next = scenes[i + 1]
+        for (let j = 1; next !== undefined && j <= tween; j++) {
+          const mid = between(scene as never, next as never, j / (tween + 1))
+          if (!mid) break
+          plan.push({ scene: mid, key: false })
+        }
+      })
+      if (plan.length > limit) throw new Error(`At most ${limit} frames to draw per video (got ${plan.length})`)
       return enqueue(async (page) => {
         const frames: Blob[] = []
-        for (const scene of scenes) {
-          const count = await page.evaluate((s) => (window as unknown as Win).revealStart(s), scene)
-          frames.push(png(await page.evaluate((k) => (window as unknown as Win).revealFrame(k), count)))
+        let reloads = 0
+        for (let i = 0; i < plan.length; i++) {
+          const { scene, key } = plan[i]!
+          let frame: Blob
+          try {
+            const count = await page.evaluate((s) => (window as unknown as Win).revealStart(s), scene)
+            frame = png(await page.evaluate((k) => (window as unknown as Win).revealFrame(k), count))
+          } catch (e) {
+            // Chromium đôi khi tự tải lại trang sau vài chục khung: đợi trang sẵn sàng rồi vẽ lại đúng khung đó.
+            if (++reloads > 5) throw e
+            await page.waitForFunction("document.documentElement.dataset.ready === '1'")
+            i--
+            continue
+          }
+          for (let h = key ? hold : 1; h > 0; h--) frames.push(frame)
         }
         return frames
       })
     },
+    /** Một ảnh PNG cho mỗi bước hiện dần của bản vẽ. */
     async frames(scene: unknown, limit: number): Promise<Blob[]> {
       return enqueue(async (page) => {
         const count = await page.evaluate((s) => (window as unknown as Win).revealStart(s), scene)

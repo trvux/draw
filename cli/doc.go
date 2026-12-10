@@ -26,6 +26,7 @@ type doc struct {
 	raw      map[string]json.RawMessage
 	elements []json.RawMessage
 	files    map[string]any
+	lib      map[string]*doc // drawings that "use" lines stamp
 }
 
 func emptyDoc() *doc {
@@ -141,6 +142,10 @@ func shift(pts [][2]float64, o [2]float64) [][2]float64 {
 func (d *doc) addShapes(shapes []shape, o [2]float64) {
 	for _, s := range shapes {
 		pts := shift(s.points, o)
+		if s.kind == "use" {
+			d.stamp(d.lib[s.text], pts[0])
+			continue
+		}
 		el := map[string]any{}
 		if s.color != "" {
 			el["strokeColor"] = s.color
@@ -181,6 +186,21 @@ func (d *doc) addShapes(shapes []shape, o [2]float64) {
 			el["points"] = [][2]float64{{0, 0}, {pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]}}
 			el["endArrowhead"] = "arrow"
 		}
+		d.push(el)
+	}
+}
+
+// stamp copies every element of src so that its top-left corner lands on at.
+func (d *doc) stamp(src *doc, at [2]float64) {
+	e := src.extent()
+	for _, raw := range src.elements {
+		var el map[string]any
+		if json.Unmarshal(raw, &el) != nil || el["isDeleted"] == true {
+			continue
+		}
+		x, _ := el["x"].(float64)
+		y, _ := el["y"].(float64)
+		el["x"], el["y"] = x-e.minX+at[0], y-e.minY+at[1]
 		d.push(el)
 	}
 }
