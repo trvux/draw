@@ -7,11 +7,14 @@ import {
   MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
+  SearchIcon,
+  SquarePenIcon,
   SunIcon,
   Trash2Icon,
 } from "lucide-react"
 import { useState, type DragEvent } from "react"
 
+import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import {
   DropdownMenu,
@@ -28,12 +31,15 @@ import {
   SidebarGroupAction,
   SidebarGroupContent,
   SidebarGroupLabel,
+  SidebarHeader,
   SidebarMenu,
   SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
+  useSidebar,
 } from "@/components/ui/sidebar"
+import { Kbd } from "@/components/ui/kbd"
 import type { Node } from "@/lib/api"
 
 export type Actions = {
@@ -66,9 +72,22 @@ function dropInto(folder: string, actions: Actions) {
 
 function Row({ node, current, actions }: { node: Node; current: string; actions: Actions }) {
   const folder = node.children
-  const [open, setOpen] = useState(
-    () => !node.path.includes("/") || current.startsWith(node.path + "/")
-  )
+  const key = `open:${node.path}`
+  const inside = current.startsWith(node.path + "/")
+  const [open, setOpenState] = useState(() => {
+    const stored = localStorage.getItem(key)
+    return inside || (stored ? stored === "1" : !node.path.includes("/"))
+  })
+  const setOpen = (next: boolean) => {
+    localStorage.setItem(key, next ? "1" : "0")
+    setOpenState(next)
+  }
+  // Mở bản vẽ từ ô tìm kiếm thì bung folder chứa nó.
+  const [last, setLast] = useState(current)
+  if (current !== last) {
+    setLast(current)
+    if (inside) setOpenState(true)
+  }
 
   const row = (
     <div
@@ -80,7 +99,7 @@ function Row({ node, current, actions }: { node: Node; current: string; actions:
       {folder ? (
         <CollapsibleTrigger asChild>
           <SidebarMenuButton className="pr-8">
-            <ChevronRightIcon className={open ? "rotate-90" : ""} />
+            <ChevronRightIcon className={`transition-transform ${open ? "rotate-90" : ""}`} />
             <FolderIcon />
             <span>{node.name}</span>
           </SidebarMenuButton>
@@ -159,6 +178,8 @@ export function AppSidebar({
   dark,
   onToggleTheme,
   onOpenTrash,
+  onNewDrawing,
+  onSearch,
 }: {
   tree: Node[]
   current: string
@@ -166,33 +187,50 @@ export function AppSidebar({
   dark: boolean
   onToggleTheme: () => void
   onOpenTrash: () => void
+  onNewDrawing: () => void
+  onSearch: () => void
 }) {
+  const { setOpenMobile } = useSidebar()
+  // Trên màn hình hẹp, sidebar che khung vẽ nên đóng lại sau khi chọn.
+  const rowActions: Actions = {
+    ...actions,
+    open: (path) => {
+      setOpenMobile(false)
+      actions.open(path)
+    },
+  }
+
+  const closeThen = (action: () => void) => () => {
+    setOpenMobile(false)
+    action()
+  }
+
   return (
     <Sidebar>
+      <SidebarHeader className="gap-1.5 p-2">
+        <Button className="justify-start" onClick={closeThen(onNewDrawing)}>
+          <SquarePenIcon /> Bản vẽ mới
+        </Button>
+        <Button variant="outline" className="justify-start text-muted-foreground" onClick={closeThen(onSearch)}>
+          <SearchIcon /> Tìm bản vẽ
+          <Kbd className="ml-auto max-md:hidden">⌘P</Kbd>
+        </Button>
+      </SidebarHeader>
       <SidebarContent {...dropInto("", actions)}>
         <SidebarGroup>
           <SidebarGroupLabel>Project</SidebarGroupLabel>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <SidebarGroupAction aria-label="Tạo mới">
-                <PlusIcon />
-              </SidebarGroupAction>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="right" align="start" className="w-44">
-              <DropdownMenuItem onSelect={() => actions.create("", true)}>
-                <FolderPlusIcon /> Project mới
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => actions.create("", false)}>
-                <PlusIcon /> Bản vẽ mới
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <SidebarGroupAction aria-label="Project mới" onClick={() => actions.create("", true)}>
+            <FolderPlusIcon />
+          </SidebarGroupAction>
           <SidebarGroupContent>
             <SidebarMenu>
               {tree.map((node) => (
-                <Row key={node.path} node={node} current={current} actions={actions} />
+                <Row key={node.path} node={node} current={current} actions={rowActions} />
               ))}
             </SidebarMenu>
+            {tree.length === 0 && (
+              <p className="px-2 py-1 text-sm text-muted-foreground">Chưa có gì ở đây.</p>
+            )}
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
