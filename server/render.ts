@@ -68,8 +68,13 @@ export function createRenderer(pageUrl: string, chrome: string | undefined) {
     renderScene: (s: unknown, f: string) => Promise<string>
     revealStart: (s: unknown) => Promise<number>
     revealFrame: (k: number) => Promise<string>
+    animStart: (spec: unknown, drawings: unknown) => Promise<number>
+    animFrames: (from: number, count: number) => string[]
+    animVideo: () => Promise<string | null>
+    animTrace: () => { t: number; bodies: { x: number; y: number; angle: number }[] }[]
   }
   const png = (b64: string) => new Blob([Buffer.from(b64, "base64")], { type: "image/png" })
+  const jpeg = (b64: string) => new Blob([Buffer.from(b64, "base64")], { type: "image/jpeg" })
 
   return {
     async image(scene: unknown, format: Format): Promise<Blob | string> {
@@ -124,6 +129,46 @@ export function createRenderer(pageUrl: string, chrome: string | undefined) {
             continue
           }
           for (let h = key ? hold : 1; h > 0; h--) frames.push(frame)
+        }
+        return frames
+      })
+    },
+    /** Chỉ mô phỏng, không vẽ: vị trí từng vật theo thời gian, để LLM kiểm tra và chỉnh trước khi dựng. */
+    async trace(spec: unknown, drawings: unknown) {
+      return enqueue(async (page) => {
+        await page.evaluate((s, d) => (window as unknown as Win).animStart(s, d), spec, drawings)
+        return page.evaluate(() => (window as unknown as Win).animTrace())
+      })
+    },
+    /** Mô phỏng vật lý rồi ghép lớp trong trang: một file IVF (VP8) nếu trình duyệt mã hoá được, không thì mỗi khung một JPEG. */
+    async anim(spec: unknown, drawings: unknown): Promise<Blob[] | Blob> {
+      return enqueue(async (page) => {
+        const start = () => page.evaluate((s, d) => (window as unknown as Win).animStart(s, d), spec, drawings)
+        const total = await start()
+        let reloads = 0
+        // Đường nhanh: trang tự mã hoá VP8 (WebCodecs) và trả về một file IVF.
+        for (;;) {
+          try {
+            const ivf = await page.evaluate(() => (window as unknown as Win).animVideo())
+            if (ivf) return new Blob([Buffer.from(ivf, "base64")], { type: "video/x-ivf" })
+            break
+          } catch (e) {
+            if (++reloads > 5) throw e
+            await page.waitForFunction("document.documentElement.dataset.ready === '1'")
+            await start()
+          }
+        }
+        const frames: Blob[] = []
+        while (frames.length < total) {
+          try {
+            const batch = await page.evaluate((from, n) => (window as unknown as Win).animFrames(from, n), frames.length, Math.min(12, total - frames.length))
+            for (const b64 of batch) frames.push(jpeg(b64))
+          } catch (e) {
+            // Trang tải lại giữa chừng: mô phỏng lại từ đầu (cho cùng kết quả) rồi làm tiếp từ khung đang dở.
+            if (++reloads > 5) throw e
+            await page.waitForFunction("document.documentElement.dataset.ready === '1'")
+            await start()
+          }
         }
         return frames
       })

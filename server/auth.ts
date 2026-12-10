@@ -1,4 +1,5 @@
 // Đăng nhập, đăng ký, và chia kho: mỗi người một thư mục data/users/<tên>.
+import { parseAnim, paths } from "./anim"
 import { mkdir, readdir, rename, stat } from "node:fs/promises"
 import { join } from "node:path"
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto"
@@ -6,7 +7,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { createHandler } from "./api"
 import { serveMcp } from "./mcp"
 import { createRenderer, type Format } from "./render"
-import { encode, MAX_FRAMES } from "./video"
+import { encode, fromIvf, MAX_FRAMES } from "./video"
 import { createOAuth, publicUrl } from "./oauth"
 import type { Member, Token } from "./types"
 
@@ -41,7 +42,7 @@ const LOCK_MS = 15 * 60_000
 const NAME = /^[a-z0-9][a-z0-9_-]{1,19}$/
 
 // Token cho CLI chỉ đụng được bản vẽ, không quản lý thành viên hay tạo token mới.
-const TOKEN_PATHS = new Set(["/api/tree", "/api/entry", "/api/file", "/api/render", "/api/video"])
+const TOKEN_PATHS = new Set(["/api/tree", "/api/entry", "/api/file", "/api/render", "/api/video", "/api/anim"])
 const digest = (token: string) => createHash("sha256").update(token).digest("hex")
 
 const fail = (status: number, error: string) => Response.json({ error }, { status })
@@ -322,6 +323,39 @@ export async function createApp(data: string, config: Config) {
             ? await render.frames(scenes[0], MAX_FRAMES)
             : await render.finals(scenes, MAX_FRAMES, tween, smooth ? Math.max(1, Math.round(step * fps)) : 1, ease === "smooth")
         return new Response(await encode(frames, smooth ? 1 / fps : step, config.ffmpeg, fps), { headers: { "content-type": "video/mp4" } })
+      } catch (e) {
+        return fail(503, (e as Error).message)
+      }
+    }
+
+    if (url.pathname === "/api/anim" && req.method === "POST") {
+      const source = await req.text()
+      if (source.length > 64_000) return fail(413, "The script is too long (64 KB at most)")
+      let spec
+      try {
+        spec = parseAnim(source)
+      } catch (e) {
+        return fail(400, (e as Error).message)
+      }
+      const drawings: Record<string, unknown> = {}
+      for (const path of paths(spec)) {
+        const file = await handle(new Request(new URL(`/api/file?path=${encodeURIComponent(path)}`, url)))
+        if (!file.ok) return fail(file.status, `drawing ${path}: ${((await file.json().catch(() => ({}))) as { error?: string }).error ?? "not found"}`)
+        drawings[path] = await file.json()
+      }
+      try {
+        if (url.searchParams.has("check")) {
+          const names = spec.items.flatMap((i) => (i.kind === "body" ? [i.name] : []))
+          const every = Math.max(1, Math.round(spec.fps / 2)) // mỗi nửa giây một dòng
+          const rows = (await render.trace(spec, drawings)).filter((_, k) => k % every === 0)
+          const text = rows
+            .map((r) => `t=${r.t.toFixed(1)}s  ` + r.bodies.map((b, i) => `${names[i]} (${Math.round(b.x)}, ${Math.round(b.y)}) ${Math.round((b.angle * 180) / Math.PI)}deg`).join("  "))
+            .join("\n")
+          return new Response(text + "\n", { headers: { "content-type": "text/plain; charset=utf-8" } })
+        }
+        const out = await render.anim(spec, drawings)
+        const video = Array.isArray(out) ? await encode(out, 1 / spec.fps, config.ffmpeg, spec.fps, true) : await fromIvf(out, config.ffmpeg)
+        return new Response(video, { headers: { "content-type": "video/mp4" } })
       } catch (e) {
         return fail(503, (e as Error).message)
       }

@@ -5,6 +5,7 @@ import { join } from "node:path"
 
 export const MAX_FRAMES = 300 // khung phải vẽ
 export const MAX_OUTPUT = 2 * MAX_FRAMES // khung trong video, tính cả khung giữ nguyên
+export const MAX_ANIM_OUTPUT = 1800 // hoạt hình vật lý: tối đa 60 giây ở 30 khung/giây
 
 type El = Record<string, unknown>
 type Scene = { elements?: El[] }
@@ -59,19 +60,44 @@ export function between(a: Scene, b: Scene, t: number, around?: { before?: Scene
   }
 }
 
-export async function encode(frames: Blob[], step: number, ffmpeg: string | undefined, fps = 10): Promise<Blob> {
+/** File IVF (VP8) từ trang hoạt hình sang mp4 H.264: ffmpeg chỉ chuyển mã, không phải dựng lại cảnh. */
+export async function fromIvf(ivf: Blob, ffmpeg: string | undefined): Promise<Blob> {
   if (!ffmpeg) throw new Error("Video export is not set up on this server")
-  if (frames.length === 0) throw new Error("The drawing is empty")
-  if (frames.length > MAX_OUTPUT) throw new Error(`At most ${MAX_OUTPUT} frames per video`)
   const dir = await mkdtemp(join(tmpdir(), "draw-video-"))
   try {
-    await Promise.all(frames.map((f, i) => Bun.write(join(dir, `f${String(i).padStart(4, "0")}.png`), f)))
+    await Bun.write(join(dir, "in.ivf"), ivf)
+    const out = join(dir, "out.mp4")
+    const proc = Bun.spawn(
+      [ffmpeg, "-y", "-loglevel", "error", "-i", join(dir, "in.ivf"),
+        "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2:in_range=full:out_range=tv:in_color_matrix=bt709:out_color_matrix=bt709,format=yuv420p,tpad=stop_mode=clone:stop_duration=1",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-movflags", "+faststart", out],
+      { stderr: "pipe", timeout: 90_000 }
+    )
+    const [err, code] = await Promise.all([new Response(proc.stderr).text(), proc.exited])
+    if (code !== 0) throw new Error(`ffmpeg failed: ${err.trim().split("\n").at(-1)}`)
+    return new Blob([await Bun.file(out).arrayBuffer()], { type: "video/mp4" })
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+}
+
+export async function encode(frames: Blob[], step: number, ffmpeg: string | undefined, fps = 10, native = false): Promise<Blob> {
+  if (!ffmpeg) throw new Error("Video export is not set up on this server")
+  if (frames.length === 0) throw new Error("The drawing is empty")
+  const cap = native ? MAX_ANIM_OUTPUT : MAX_OUTPUT
+  if (frames.length > cap) throw new Error(`At most ${cap} frames per video`)
+  const dir = await mkdtemp(join(tmpdir(), "draw-video-"))
+  const ext = frames[0]!.type === "image/jpeg" ? "jpg" : "png"
+  try {
+    await Promise.all(frames.map((f, i) => Bun.write(join(dir, `f${String(i).padStart(4, "0")}.${ext}`), f)))
     const out = join(dir, "out.mp4")
     const proc = Bun.spawn(
       [
         ffmpeg, "-y", "-loglevel", "error",
-        "-framerate", String(1 / step), "-i", join(dir, "f%04d.png"),
-        "-vf", "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:white,format=yuv420p,tpad=stop_mode=clone:stop_duration=2",
+        "-framerate", String(1 / step), "-i", join(dir, `f%04d.${ext}`),
+        "-vf", native
+          ? "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p,tpad=stop_mode=clone:stop_duration=1"
+          : "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:white,format=yuv420p,tpad=stop_mode=clone:stop_duration=2",
         "-r", String(fps), "-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage", "-movflags", "+faststart", out,
       ],
       { stderr: "pipe", timeout: 90_000 }

@@ -55,6 +55,31 @@ func TestPenFill(t *testing.T) {
 	}
 }
 
+func TestPenDetail(t *testing.T) {
+	shapes, err := ParsePen("ellipse 100,50 30,20 #1971c2 h#a5d8ff o40 r0\ncircle 10,10 5 f#fff\n#000 w2 o60 h#ff0 M0 0 L9 0 L9 9 Z\nbox 0,0 5,5 r2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := shapes[0]; e.kind != "ellipse" || e.points[0] != [2]float64{70, 30} || e.points[1] != [2]float64{60, 40} || !e.hatch || e.opacity != 40 || !e.roughSet || e.rough != 0 {
+		t.Fatalf("ellipse: %+v", e)
+	}
+	if c := shapes[1]; c.points[0] != [2]float64{5, 5} || c.points[1] != [2]float64{10, 10} || c.fill != "#ffffff" {
+		t.Fatalf("circle: %+v", c)
+	}
+	d := emptyDoc()
+	d.addShapes(shapes, [2]float64{})
+	var el map[string]any
+	json.Unmarshal(d.elements[0], &el)
+	if el["type"] != "ellipse" || el["fillStyle"] != "hachure" || el["backgroundColor"] != "#a5d8ff" || el["opacity"] != 40.0 || el["roughness"] != 0.0 {
+		t.Fatalf("stored: %v", el)
+	}
+	for _, bad := range []string{"circle 1,2", "ellipse 1,2,3", "arrow 0,0 1,1 o0", "text 1,1 \"x\" h#fff", "#000 w2 r1 M0 0 L1 1"} {
+		if _, err := ParsePen(bad); err == nil {
+			t.Fatalf("%q must fail", bad)
+		}
+	}
+}
+
 func TestPenTransparent(t *testing.T) {
 	shapes, err := ParsePen("transparent w1 M0 0 L9 9")
 	if err != nil || shapes[0].color != "transparent" {
