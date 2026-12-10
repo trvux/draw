@@ -85,6 +85,8 @@ END
 draw pen b --base a   # a new drawing that starts as a copy of a (shared background)
 ```
 
+Finished shapes live in `lib/` (`human`, `house`, `tree`, `cloud`, `sun`, `car`): `use lib/house 40,150`. See `skills/shapes`.
+
 ### Explain an image
 
 ```sh
