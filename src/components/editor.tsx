@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner"
 
 import { EditorBar } from "@/components/editor-bar"
+import { MobileTools } from "@/components/mobile-tools"
 import { api, saver, saveState } from "@/lib/api"
 
 type Props = ComponentProps<typeof Excalidraw>
@@ -63,6 +64,7 @@ function Editor({
   onRename: () => void
 }) {
   const [data, setData] = useState<Props["initialData"]>()
+  const root = useRef<HTMLDivElement>(null)
   const scene = useRef<Change>(null)
   const thumbnail = useRef("")
   const dirty = useRef(false)
@@ -200,6 +202,7 @@ function Editor({
 
   return (
     <div
+      ref={root}
       className="group/editor relative size-full"
       onClickCapture={placeImageDirectly}
       onKeyDownCapture={imageShortcut}
@@ -259,7 +262,12 @@ function Editor({
         onBack={onBack}
         onRename={onRename}
         className="absolute! top-[calc(3.75rem+env(safe-area-inset-top))] left-[calc(0.75rem+env(safe-area-inset-left))] z-5 max-w-[calc(100%-5.5rem)] group-has-[.excalidraw--mobile]/editor:top-[calc(4.5rem+env(safe-area-inset-top))]"
-      />
+      >
+        {/* Điện thoại: menu, undo, redo thay thanh đáy của Excalidraw. */}
+        <div className="hidden group-has-[.excalidraw--mobile]/editor:contents">
+          <MobileTools editor={excalidraw} root={root} name={name} />
+        </div>
+      </EditorBar>
     </div>
   )
 }

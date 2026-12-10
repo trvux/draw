@@ -1,5 +1,5 @@
 import { ArrowLeftIcon } from "lucide-react"
-import { useSyncExternalStore } from "react"
+import { useSyncExternalStore, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { saveState } from "@/lib/api"
@@ -24,11 +24,13 @@ export function EditorBar({
   className = "",
   onBack,
   onRename,
+  children,
 }: {
   path: string
   className?: string
   onBack: () => void
   onRename: () => void
+  children?: ReactNode
 }) {
   const back = `Back to ${parentOf(path) || "Home"}`
   return (
@@ -42,6 +44,7 @@ export function EditorBar({
         <span className="truncate">{nameOf(path)}</span>
       </Button>
       <SaveStatus />
+      {children}
     </div>
   )
 }

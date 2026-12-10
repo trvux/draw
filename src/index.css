@@ -244,3 +244,8 @@ body .excalidraw.excalidraw--mobile .mobile-misc-tools-container .ToolIcon__icon
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
 }
+
+/* Điện thoại: thanh đáy chỉ hiện khi có phần tử được chọn (Sửa/Nhân đôi/Xoá); menu và undo/redo đã nằm ở đảo trên cùng. */
+body .excalidraw.excalidraw--mobile .App-bottom-bar:not(:has([aria-label="Duplicate"].ToolIcon_type_button--show)) {
+  display: none;
+}
