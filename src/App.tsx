@@ -7,6 +7,7 @@ import { AppSidebar } from "@/components/app-sidebar"
 import { Library } from "@/components/library"
 import { NameDialog, type NameRequest } from "@/components/name-dialog"
 import { SearchDialog } from "@/components/search-dialog"
+import { useSearchMorph } from "@/lib/search-morph"
 import { useTheme } from "@/components/theme-provider"
 import { TrashDialog } from "@/components/trash-dialog"
 import { Button } from "@/components/ui/button"
@@ -25,7 +26,7 @@ export function App() {
   const [view, setView] = useState<View>(() => parseHash(location.hash))
   const [naming, setNaming] = useState<NameRequest | null>(null)
   const [trashOpen, setTrashOpen] = useState(false)
-  const [searchOpen, setSearchOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useSearchMorph()
   const { theme, setTheme } = useTheme()
   const dark =
     theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches)
@@ -194,6 +195,7 @@ export function App() {
               onToggleTheme={() => setTheme(dark ? "light" : "dark")}
               onOpenTrash={() => setTrashOpen(true)}
               onSearch={() => setSearchOpen(true)}
+              searching={searchOpen}
             />
             <SidebarInset className="h-svh min-w-0 overflow-hidden">
               <Library key={toHash(view)} tree={tree} view={view} actions={actions} />

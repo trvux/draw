@@ -194,3 +194,21 @@ body [data-sonner-toaster] [data-sonner-toast].cn-toast {
 body .excalidraw .Toast {
   display: none;
 }
+
+/* Nút Search biến hình thành hộp tìm (xem lib/search-morph.ts). */
+::view-transition-group(search) {
+  overflow: clip;
+  border-radius: var(--radius);
+  animation-duration: 0.28s;
+  animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+::view-transition-old(search),
+::view-transition-new(search) {
+  block-size: 100%;
+  object-fit: none;
+  object-position: left top;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.28s;
+}

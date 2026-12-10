@@ -94,6 +94,7 @@ export function AppSidebar({
   onToggleTheme,
   onOpenTrash,
   onSearch,
+  searching,
 }: {
   tree: Node[]
   view: View
@@ -102,6 +103,7 @@ export function AppSidebar({
   onToggleTheme: () => void
   onOpenTrash: () => void
   onSearch: () => void
+  searching: boolean
 }) {
   const { setOpenMobile } = useSidebar()
   // Trên màn hình hẹp thanh bên là ngăn kéo: chọn xong thì đóng.
@@ -118,7 +120,11 @@ export function AppSidebar({
         <span className="px-2.5 font-hand text-3xl leading-9 text-primary">draw</span>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton className="mb-1 bg-muted text-muted-foreground" onClick={done(onSearch)}>
+            <SidebarMenuButton
+              data-search-trigger=""
+              className={`mb-1 bg-muted text-muted-foreground ${searching ? "invisible" : ""}`}
+              onClick={done(onSearch)}
+            >
               <SearchIcon />
               <span>Search</span>
               <Kbd className="ml-auto max-md:hidden">⌘P</Kbd>

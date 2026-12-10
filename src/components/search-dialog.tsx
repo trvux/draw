@@ -44,7 +44,13 @@ export function SearchDialog({
   }
 
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} title="Search drawings" description="">
+    <CommandDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Search drawings"
+      description=""
+      className="top-24 data-open:animate-none data-closed:animate-none"
+    >
       <Command>
         <CommandInput placeholder="Drawing or folder name…" />
         <CommandList>
