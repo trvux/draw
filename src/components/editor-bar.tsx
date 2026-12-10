@@ -40,7 +40,7 @@ export function EditorBar({
       <Button variant="ghost" size="icon" title={back} aria-label={back} onClick={onBack}>
         <ArrowLeftIcon />
       </Button>
-      <Button variant="ghost" className="drawing-name max-w-56 min-w-0 px-2" title="Rename" onClick={onRename}>
+      <Button variant="ghost" className="drawing-name hidden max-w-56 min-w-0 px-2 min-[1180px]:inline-flex group-has-[.excalidraw--mobile]/editor:inline-flex" title="Rename" onClick={onRename}>
         <span className="truncate">{nameOf(path)}</span>
       </Button>
       <SaveStatus />
