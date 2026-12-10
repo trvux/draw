@@ -113,4 +113,10 @@ func TestVideo(t *testing.T) {
 	if got, err := os.ReadFile("design.mp4"); err != nil || string(got) != "MP4" {
 		t.Fatalf("file %q %v", got, err)
 	}
+	if err := run([]string{"video", "story/a", "story/b", "-o", "s.mp4"}, strings.NewReader(""), &out); err != nil {
+		t.Fatal(err)
+	}
+	if asked != "/api/video?step=0.8&path=story%2Fa&path=story%2Fb" {
+		t.Fatalf("scenes: %q", asked)
+	}
 }

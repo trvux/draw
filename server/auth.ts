@@ -299,11 +299,24 @@ export async function createApp(data: string, config: Config) {
     if (url.pathname === "/api/video" && req.method === "GET") {
       const step = Number(url.searchParams.get("step") ?? 0.8)
       if (!(step >= 0.2 && step <= 10)) return fail(400, "step must be between 0.2 and 10 seconds")
-      const file = await handle(new Request(new URL(`/api/file${url.search}`, url)))
-      if (!file.ok) return file
+      // Một bản vẽ: hiện dần từng phần tử. Nhiều bản vẽ: mỗi bản một cảnh, nối nhau như hoạt hình tĩnh.
+      const scenes: unknown[] = []
+      for (const path of url.searchParams.getAll("path")) {
+        const file = await handle(new Request(new URL(`/api/file?path=${encodeURIComponent(path)}`, url)))
+        if (!file.ok) return file
+        scenes.push(await file.json())
+      }
+      if (scenes.length === 0) return fail(400, "path is required")
+      const tween = Number(url.searchParams.get("tween") ?? 0)
+      if (!Number.isInteger(tween) || tween < 0 || tween > 30) return fail(400, "tween must be a whole number from 0 to 30")
       try {
-        const video = await encode(await render.frames(await file.json(), MAX_FRAMES), step, config.ffmpeg)
-        return new Response(video, { headers: { "content-type": "video/mp4" } })
+        // Có khung chuyển động: video chạy 10 khung/giây, cảnh chính giữ `step` giây.
+        const smooth = tween > 0 && scenes.length > 1
+        const frames =
+          scenes.length === 1
+            ? await render.frames(scenes[0], MAX_FRAMES)
+            : await render.finals(scenes, MAX_FRAMES, tween, smooth ? Math.max(1, Math.round(step * 10)) : 1)
+        return new Response(await encode(frames, smooth ? 0.1 : step, config.ffmpeg), { headers: { "content-type": "video/mp4" } })
       } catch (e) {
         return fail(503, (e as Error).message)
       }

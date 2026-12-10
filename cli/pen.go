@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"regexp"
@@ -12,6 +13,7 @@ import (
 //
 //	#e03131 w3 f#ffd8a8 M10 10 C20 0 40 0 50 10 Z   a freehand stroke (SVG path data; colour, width and solid fill optional)
 //	text 40,200 "Hello" 24 #1971c2          text at x,y (size and colour optional)
+//	use folder/name 40,60                   stamp another drawing here (its top-left lands on x,y): draw a figure once, reuse it
 //	box 10,10 200,80 #2f9e44 f#d3f9d8       a rectangle at x,y with width,height (fill optional)
 //	arrow 10,10 120,60 #e03131              an arrow from x,y to x,y
 
@@ -48,6 +50,14 @@ var colour = regexp.MustCompile(`^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
 
 func parseLine(line string) (shape, error) {
 	s := shape{kind: "stroke"}
+	if word, rest, _ := strings.Cut(line, " "); word == "use" {
+		f := strings.Fields(rest)
+		if len(f) != 2 || len(numbers(f[1])) != 2 {
+			return s, errors.New("use needs a drawing and a position: use folder/name x,y")
+		}
+		xy := numbers(f[1])
+		return shape{kind: "use", text: f[0], points: [][2]float64{{xy[0], xy[1]}}}, nil
+	}
 	switch word, rest, _ := strings.Cut(line, " "); word {
 	case "text", "box", "arrow":
 		s.kind, line = word, strings.TrimSpace(rest)

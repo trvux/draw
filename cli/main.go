@@ -19,12 +19,13 @@ const usage = `draw put <folder/name> [--force]   draw the diagram read from std
 draw get [folder/name]             print a diagram as text, or list drawings
 draw down <folder/name> [-o file] [--format png|svg|excalidraw]
                                    save a drawing as an image or file (png by default; -o - prints it)
-draw pen <folder/name> [--at x,y|image]
+draw pen <folder/name> [--at x,y|image] [--base other]
                                    add pen strokes, text, boxes, arrows from stdin (see below)
 draw img <folder/name> <file> [--at x,y|image] [--width N]
                                    put a PNG/JPEG/GIF on the canvas, then annotate it with pen --at image
-draw video <folder/name> [-o file] [--step seconds]
-                                   make an mp4 that reveals the drawing step by step (0.8 s per step)
+draw video <folder/name>... [-o file] [--step seconds] [--tween N]
+                                   mp4: one drawing revealed step by step, or several as scenes (0.8 s each);
+                                   --tween N adds N moving frames between scenes of the same structure
 draw login                         save the API token read from stdin
 
   web "Web app" -> api -> db "Postgres" : SQL
@@ -34,6 +35,7 @@ pen lines (coordinates are relative to --at; default is free space right of the 
   #e03131 w3 f#ffd8a8 M10 10 C20 0 40 0 50 10 Z   stroke: SVG path data; colour, width, fill (f#rrggbb) optional
   text 40,200 "Hello" 24 #1971c2           text x,y, size, colour
   box 10,10 200,80 f#d3f9d8                rectangle x,y,width,height (fill optional)
+  use folder/name 40,60                    stamp another drawing at x,y (draw a figure once, reuse it)
   arrow 10,10 120,60                       arrow from x,y to x,y
 `
 
@@ -149,7 +151,7 @@ func run(args []string, in io.Reader, out io.Writer) error {
 		switch a := args[i]; a {
 		case "--force":
 			force = true
-		case "--format", "-o", "--at", "--width", "--step":
+		case "--format", "-o", "--at", "--width", "--step", "--base", "--tween":
 			if i+1 == len(args) {
 				return fmt.Errorf("%s needs a value", a)
 			}
@@ -213,18 +215,21 @@ func run(args []string, in io.Reader, out io.Writer) error {
 		if len(shapes) == 0 {
 			return errors.New("nothing to draw: send pen lines on stdin")
 		}
-		return edit(out, path, opt["--at"], func(d *doc, o [2]float64) (string, error) {
+		return edit(out, path, opt["--at"], opt["--base"], func(d *doc, o [2]float64) (string, error) {
+			if err := d.loadUses(shapes); err != nil {
+				return "", err
+			}
 			d.addShapes(shapes, o)
 			return fmt.Sprintf("%d drawn at %.0f,%.0f", len(shapes), o[0], o[1]), nil
 		})
 
 	case command == "img" && len(rest) == 3:
-		return edit(out, path, opt["--at"], func(d *doc, o [2]float64) (string, error) {
+		return edit(out, path, opt["--at"], opt["--base"], func(d *doc, o [2]float64) (string, error) {
 			w, h, err := d.addImage(rest[2], o, num(opt["--width"]))
 			return fmt.Sprintf("image at %.0f,%.0f size %.0fx%.0f", o[0], o[1], w, h), err
 		})
 
-	case command == "video" && len(rest) == 2:
+	case command == "video" && len(rest) >= 2:
 		step := "0.8"
 		if v := opt["--step"]; v != "" {
 			step = v
@@ -234,7 +239,14 @@ func run(args []string, in io.Reader, out io.Writer) error {
 			return err
 		}
 		web.Timeout = 3 * time.Minute // encoding a video takes seconds, not milliseconds
-		data, err := c.call("GET", "/api/video?step="+url.QueryEscape(step)+"&path="+url.QueryEscape(path), nil)
+		query := "/api/video?step=" + url.QueryEscape(step)
+		for _, p := range rest[1:] {
+			query += "&path=" + url.QueryEscape(p)
+		}
+		if opt["--tween"] != "" {
+			query += "&tween=" + url.QueryEscape(opt["--tween"])
+		}
+		data, err := c.call("GET", query, nil)
 		if err != nil {
 			return err
 		}
@@ -305,7 +317,7 @@ func login(in io.Reader, out io.Writer) error {
 }
 
 // edit loads a drawing (or starts one), lets change add to it, saves it and reports what it did and the link.
-func edit(out io.Writer, path, at string, change func(d *doc, origin [2]float64) (string, error)) error {
+func edit(out io.Writer, path, at, base string, change func(d *doc, origin [2]float64) (string, error)) error {
 	c, err := newClient()
 	if err != nil {
 		return err
@@ -313,6 +325,12 @@ func edit(out io.Writer, path, at string, change func(d *doc, origin [2]float64)
 	d, exists, err := c.load(path)
 	if err != nil {
 		return err
+	}
+	if base != "" && !exists {
+		// A new drawing starts as a copy of another one: scenes share a background without resending it.
+		if d, _, err = c.load(base); err != nil {
+			return err
+		}
 	}
 	o, err := d.origin(at)
 	if err != nil {
@@ -326,6 +344,29 @@ func edit(out io.Writer, path, at string, change func(d *doc, origin [2]float64)
 		return err
 	}
 	fmt.Fprintf(out, "%s\n%s/#%s\n", report, c.base, strings.ReplaceAll(url.QueryEscape(path), "+", "%20"))
+	return nil
+}
+
+// loadUses fetches the drawings that "use" lines refer to.
+func (d *doc) loadUses(shapes []shape) error {
+	c, err := newClient()
+	if err != nil {
+		return err
+	}
+	d.lib = map[string]*doc{}
+	for _, s := range shapes {
+		if s.kind != "use" || d.lib[s.text] != nil {
+			continue
+		}
+		src, exists, err := c.load(s.text)
+		if err != nil {
+			return err
+		}
+		if !exists {
+			return fmt.Errorf("use %s: no such drawing", s.text)
+		}
+		d.lib[s.text] = src
+	}
 	return nil
 }
 

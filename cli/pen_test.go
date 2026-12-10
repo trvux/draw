@@ -54,6 +54,27 @@ func TestPenFill(t *testing.T) {
 	}
 }
 
+func TestPenUse(t *testing.T) {
+	shapes, err := ParsePen("use story/mona 180,440\nbox 0,0 5,5")
+	if err != nil || shapes[0].kind != "use" || shapes[0].text != "story/mona" || shapes[0].points[0] != [2]float64{180, 440} {
+		t.Fatalf("%+v %v", shapes, err)
+	}
+	if _, err := ParsePen("use story/mona"); err == nil {
+		t.Fatal("use without a position must fail")
+	}
+	src := emptyDoc()
+	src.addShapes([]shape{{kind: "box", points: [][2]float64{{50, 70}, {10, 10}}}, {kind: "text", points: [][2]float64{{60, 90}}, text: "x"}}, [2]float64{})
+	d := emptyDoc()
+	d.lib = map[string]*doc{"story/mona": src}
+	d.addShapes(shapes, [2]float64{})
+	var box, label map[string]any
+	json.Unmarshal(d.elements[0], &box)
+	json.Unmarshal(d.elements[1], &label)
+	if box["x"] != 180.0 || box["y"] != 440.0 || label["x"] != 190.0 || label["y"] != 460.0 || box["id"] == "" {
+		t.Fatalf("stamped at the wrong place: %v %v", box, label)
+	}
+}
+
 func TestPenCurvesEndWhereTheySay(t *testing.T) {
 	for _, d := range []string{"M0 0 C10 -20 30 -20 40 0", "M0 0 Q20 -30 40 0", "M0 0 c10 -20 30 -20 40 0", "M0 0 C10 -20 30 -20 40 0 S70 20 80 0"} {
 		pts, err := flatten(d)
