@@ -2,13 +2,10 @@ import {
   Excalidraw,
   MainMenu,
   exportToBlob,
-  exportToClipboard,
-  exportToSvg,
   getSceneVersion,
   serializeAsJSON,
 } from "@excalidraw/excalidraw"
 import "@excalidraw/excalidraw/index.css"
-import { CopyIcon, FileDownIcon, ImageDownIcon } from "lucide-react"
 import {
   memo,
   useCallback,
@@ -27,14 +24,6 @@ type Props = ComponentProps<typeof Excalidraw>
 type Change = Parameters<NonNullable<Props["onChange"]>>
 
 const LIBRARY = "draw-library"
-
-function download(blob: Blob, filename: string) {
-  const link = document.createElement("a")
-  link.href = URL.createObjectURL(blob)
-  link.download = filename
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
-}
 
 /** Hình thu nhỏ cho trang chủ, lưu ngay trong file bản vẽ. */
 async function thumbnailOf([elements, appState, files]: Change) {
@@ -72,48 +61,6 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
   const excalidraw =
     useRef<Parameters<NonNullable<Props["excalidrawAPI"]>>[0]>(null)
   const name = path.split("/").pop()!
-
-  async function exportAs(kind: "png" | "svg" | "copy" | "file") {
-    const editor = excalidraw.current
-    if (!editor) return
-    const elements = editor.getSceneElements()
-    const appState = { ...editor.getAppState(), exportBackground: true }
-    const files = editor.getFiles()
-    if (elements.length === 0) return void toast("The drawing is empty")
-    try {
-      if (kind === "file") {
-        const json = serializeAsJSON(elements, appState, files, "local")
-        download(
-          new Blob([json], { type: "application/json" }),
-          `${name}.excalidraw`
-        )
-      } else if (kind === "svg") {
-        const svg = await exportToSvg({ elements, appState, files })
-        download(
-          new Blob([svg.outerHTML], { type: "image/svg+xml" }),
-          `${name}.svg`
-        )
-      } else if (kind === "copy") {
-        await exportToClipboard({ elements, appState, files, type: "png" })
-        toast("Image copied")
-      } else {
-        const png = await exportToBlob({
-          elements,
-          appState,
-          files,
-          exportPadding: 24,
-          getDimensions: (width: number, height: number) => ({
-            width: width * 2,
-            height: height * 2,
-            scale: 2,
-          }),
-        })
-        download(png, `${name}.png`)
-      }
-    } catch (error) {
-      toast.error(`Export failed: ${(error as Error).message}`)
-    }
-  }
 
   /** Bấm chuột vào công cụ ảnh: chọn file xong đặt thẳng giữa màn hình, khỏi bấm thêm. */
   function placeImageDirectly(event: MouseEvent) {
@@ -231,13 +178,7 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
         initialData={data}
         theme={dark ? "dark" : "light"}
         name={name}
-        UIOptions={{
-          canvasActions: {
-            loadScene: false,
-            saveToActiveFile: false,
-            export: false,
-          },
-        }}
+        UIOptions={{ canvasActions: { saveToActiveFile: false } }}
         onChange={(...change) => {
           // onChange bắn cả khi chỉ rê chuột hay cuộn: bỏ qua nếu nội dung không đổi.
           const [elements, appState, files] = change
@@ -264,27 +205,9 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
         }
       >
         <MainMenu>
-          <MainMenu.Item
-            icon={<ImageDownIcon />}
-            onSelect={() => exportAs("png")}
-          >
-            Download PNG
-          </MainMenu.Item>
-          <MainMenu.Item
-            icon={<ImageDownIcon />}
-            onSelect={() => exportAs("svg")}
-          >
-            Download SVG
-          </MainMenu.Item>
-          <MainMenu.Item icon={<CopyIcon />} onSelect={() => exportAs("copy")}>
-            Copy as image
-          </MainMenu.Item>
-          <MainMenu.Item
-            icon={<FileDownIcon />}
-            onSelect={() => exportAs("file")}
-          >
-            Download .excalidraw file
-          </MainMenu.Item>
+          <MainMenu.DefaultItems.LoadScene />
+          <MainMenu.DefaultItems.Export />
+          <MainMenu.DefaultItems.SaveAsImage />
           <MainMenu.Separator />
           <MainMenu.DefaultItems.SearchMenu />
           <MainMenu.DefaultItems.Help />
