@@ -49,7 +49,7 @@ func newClient() (client, error) {
 		}
 		saved, err := os.ReadFile(path)
 		if err != nil {
-			return c, errors.New("no token. Create one in draw (account menu → API token), then run: draw login")
+			return c, errors.New("no token. Create one in draw (account menu → Connect apps), then run: draw login")
 		}
 		c.token = strings.TrimSpace(string(saved))
 	}

@@ -1,6 +1,6 @@
-import type { Member, Node, Session, Trashed } from "../../server/types"
+import type { Member, Node, Session, Token, Trashed } from "../../server/types"
 
-export type { Member, Node, Session, Trashed }
+export type { Member, Node, Session, Token, Trashed }
 
 async function request(method: string, url: string, body?: string) {
   const res = await fetch(url, {
@@ -28,7 +28,9 @@ export const api = {
   signup: (name: string, password: string, turnstile: string): Promise<Member> =>
     send("POST", "/api/signup", { name, password, turnstile }),
   logout: () => send("POST", "/api/logout", {}),
-  createToken: (): Promise<{ token: string }> => send("POST", "/api/token", {}),
+  tokens: (): Promise<Token[]> => request("GET", "/api/token"),
+  createToken: (name: string): Promise<{ token: string }> => send("POST", "/api/token", { name }),
+  revokeToken: (id: string) => request("DELETE", `/api/token?id=${q(id)}`),
   members: (): Promise<Member[]> => request("GET", "/api/members"),
   removeMember: (name: string) => request("DELETE", `/api/members?name=${q(name)}`),
   tree: (): Promise<Node[]> => request("GET", "/api/tree"),

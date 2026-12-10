@@ -1,5 +1,5 @@
-import { CopyIcon } from "lucide-react"
-import { useState } from "react"
+import { CopyIcon, Trash2Icon } from "lucide-react"
+import { useEffect, useState, type FormEvent } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -10,16 +10,48 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { api } from "@/lib/api"
+import { Input } from "@/components/ui/input"
+import { api, type Token } from "@/lib/api"
+import { timeAgo } from "@/lib/paths"
 
-/** Token cho CLI: chỉ hiện đúng một lần, đóng hộp thoại là mất. */
+const fail = (e: Error) => void toast.error(e.message)
+const copy = (text: string) =>
+  navigator.clipboard.writeText(text).then(() => void toast("Copied", { icon: <CopyIcon /> }), fail)
+
+function Copyable({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid gap-1.5">
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      <div className="flex items-center gap-2 rounded-lg bg-muted py-1 pr-1 pl-3">
+        <code className="min-w-0 flex-1 text-xs break-all select-all">{value}</code>
+        <Button variant="ghost" size="icon-sm" aria-label={`Copy ${label}`} onClick={() => void copy(value)}>
+          <CopyIcon />
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+/** Kết nối app AI: mỗi app một token. Token chỉ hiện đúng một lần, đóng hộp thoại là mất. */
 export function TokenDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [tokens, setTokens] = useState<Token[]>([])
+  const [name, setName] = useState("")
   const [token, setToken] = useState("")
-  const fail = (e: Error) => void toast.error(e.message)
+  const load = () => api.tokens().then(setTokens, fail)
 
-  const create = () => api.createToken().then((r) => setToken(r.token), fail)
-  const copy = () =>
-    navigator.clipboard.writeText(token).then(() => void toast("Token copied", { icon: <CopyIcon /> }), fail)
+  useEffect(() => {
+    if (open) void load()
+  }, [open])
+
+  const create = (event: FormEvent) => {
+    event.preventDefault()
+    api.createToken(name).then((r) => {
+      setToken(r.token)
+      setName("")
+      void load()
+    }, fail)
+  }
+  const revoke = (id: string) => api.revokeToken(id).then(load, fail)
   const close = () => {
     setToken("")
     onClose()
@@ -29,23 +61,42 @@ export function TokenDialog({ open, onClose }: { open: boolean; onClose: () => v
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>API token</DialogTitle>
+          <DialogTitle>Connect apps</DialogTitle>
           <DialogDescription>
-            {token
-              ? "Copy it now, it is shown only once. Then run draw login and paste it."
-              : "Lets the draw command line read and write your drawings. A new token replaces the old one."}
+            Let AI apps and the draw command line read and write your drawings. Give each one its own token.
           </DialogDescription>
         </DialogHeader>
-        {token ? (
-          <>
-            <code className="rounded-lg bg-muted p-3 text-xs break-all select-all">{token}</code>
-            <Button onClick={() => void copy()}>
-              <CopyIcon />
-              Copy
-            </Button>
-          </>
-        ) : (
-          <Button onClick={() => void create()}>Create token</Button>
+        <Copyable label="MCP server URL" value={`${location.origin}/mcp`} />
+        {token && <Copyable label="New token, shown only once" value={token} />}
+        <form className="flex gap-2" onSubmit={create}>
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="App name, e.g. Claude"
+            aria-label="App name"
+            maxLength={40}
+          />
+          <Button type="submit">Create token</Button>
+        </form>
+        {tokens.length > 0 && (
+          <ul className="-mx-2 grid max-h-[30svh] gap-1 overflow-y-auto">
+            {tokens.map((t) => (
+              <li key={t.id} className="flex items-center gap-3 rounded-lg p-2 hover:bg-accent">
+                <span className="min-w-0 flex-1 truncate font-medium">{t.name}</span>
+                <span className="text-xs text-muted-foreground">{timeAgo(t.created)}</span>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  aria-label={`Revoke ${t.name}`}
+                  title="Revoke"
+                  onClick={() => void revoke(t.id)}
+                >
+                  <Trash2Icon />
+                </Button>
+              </li>
+            ))}
+          </ul>
         )}
       </DialogContent>
     </Dialog>

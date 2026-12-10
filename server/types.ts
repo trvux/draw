@@ -6,3 +6,5 @@ export type Session = {
   siteKey: string | null
   signup: boolean
 }
+/** Token cho CLI và MCP, nhìn từ trình duyệt: không bao giờ kèm chính token. */
+export type Token = { id: string; name: string; created: number }

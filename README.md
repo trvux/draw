@@ -44,7 +44,7 @@ Draw box-and-arrow diagrams from a few lines of text, made for LLMs and scripts.
 
 ```sh
 cd cli && go build -o ~/.local/bin/draw .
-draw login   # paste a token from the account menu → API token
+draw login   # paste a token from the account menu → Connect apps
 
 draw put work/auth <<'END'
 web "Web app" -> api : HTTPS
@@ -57,3 +57,12 @@ draw get work/auth   # read one back as text, including hand edits
 
 `put` does not replace an existing drawing unless you add `--force`. Close the drawing in the browser first:
 an open editor saves over it. `DRAW_URL` points the command at another server.
+
+## MCP
+
+For AI apps that cannot run commands: add `https://<your server>/mcp` as a remote MCP server, with a token from
+the account menu → Connect apps sent as `Authorization: Bearer <token>`. It offers two tools, `put` and `get`.
+
+Claude Code: `claude mcp add --transport http draw https://<your server>/mcp --header "Authorization: Bearer <token>"`
+
+The server runs the `draw` binary for this; the Docker image includes it. Locally, install the command line first.
