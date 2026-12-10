@@ -299,11 +299,17 @@ export async function createApp(data: string, config: Config) {
     if (url.pathname === "/api/video" && req.method === "GET") {
       const step = Number(url.searchParams.get("step") ?? 0.8)
       if (!(step >= 0.2 && step <= 10)) return fail(400, "step must be between 0.2 and 10 seconds")
-      const file = await handle(new Request(new URL(`/api/file${url.search}`, url)))
-      if (!file.ok) return file
+      // Một bản vẽ: hiện dần từng phần tử. Nhiều bản vẽ: mỗi bản một cảnh, nối nhau như hoạt hình tĩnh.
+      const scenes: unknown[] = []
+      for (const path of url.searchParams.getAll("path")) {
+        const file = await handle(new Request(new URL(`/api/file?path=${encodeURIComponent(path)}`, url)))
+        if (!file.ok) return file
+        scenes.push(await file.json())
+      }
+      if (scenes.length === 0) return fail(400, "path is required")
       try {
-        const video = await encode(await render.frames(await file.json(), MAX_FRAMES), step, config.ffmpeg)
-        return new Response(video, { headers: { "content-type": "video/mp4" } })
+        const frames = scenes.length === 1 ? await render.frames(scenes[0], MAX_FRAMES) : await render.finals(scenes, MAX_FRAMES)
+        return new Response(await encode(frames, step, config.ffmpeg), { headers: { "content-type": "video/mp4" } })
       } catch (e) {
         return fail(503, (e as Error).message)
       }

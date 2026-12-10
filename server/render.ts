@@ -76,6 +76,18 @@ export function createRenderer(pageUrl: string, chrome: string | undefined) {
       return format === "png" ? png(out) : out
     },
     /** Một ảnh PNG cho mỗi bước hiện dần của bản vẽ. */
+    /** Mỗi bản vẽ một khung (trạng thái cuối): làm hoạt hình tĩnh từ nhiều bản vẽ. */
+    async finals(scenes: unknown[], limit: number): Promise<Blob[]> {
+      if (scenes.length > limit) throw new Error(`At most ${limit} scenes per video`)
+      return enqueue(async (page) => {
+        const frames: Blob[] = []
+        for (const scene of scenes) {
+          const count = await page.evaluate((s) => (window as unknown as Win).revealStart(s), scene)
+          frames.push(png(await page.evaluate((k) => (window as unknown as Win).revealFrame(k), count)))
+        }
+        return frames
+      })
+    },
     async frames(scene: unknown, limit: number): Promise<Blob[]> {
       return enqueue(async (page) => {
         const count = await page.evaluate((s) => (window as unknown as Win).revealStart(s), scene)
