@@ -54,6 +54,8 @@ anim script (one command per line, // comments; units: pixels, seconds, gravity 
   ground 640 [friction f] [restitution r]      wall x,y,w,h [friction f] [restitution r]
   rope web = ball.hand A [len 230] [color #fff] [width 3]           also: pin (hinge) [motor rad/s] [force f], spring [stiffness k] [damping d]
   at 1.5 cut web   at 1.5 pose ball dent   at 1.5 kick ball 120,-300   at 2 rope web2 = ball.hand B
+  repeat 30 as i ... end   seed 7   {expr} in any line: {i*0.1+3} {rand(0.2,0.9)} {pick(a,b,c)} {floor(i/10)} (+ - * / % pi sin cos min max abs)
+  body plat = folder/p at 400,500 kinematic vel 90,0       a moving platform (not pushed by anything); at 2 move plat -90,0 [spin rad/s]
   at 3 drop ball (releases a held body)   at 1 spin axle -4.7 (new motor speed: gears, conveyor rollers, arms)
   camera follow ball [lag 0.2] [zoom 1]    camera at x,y [zoom 1]
 `
