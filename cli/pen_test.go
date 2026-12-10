@@ -1,0 +1,163 @@
+package main
+
+import (
+	"encoding/json"
+	"image"
+	"image/png"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+)
+
+func TestParsePen(t *testing.T) {
+	shapes, err := ParsePen(`#e03131 w3 M0 0 L10 0 h5 v5 Z
+text 40,200 "Hi there" 24 #1971c2
+box 1,2 30,40
+arrow 0,0 50,60`)
+	if err != nil || len(shapes) != 4 {
+		t.Fatalf("%v %v", shapes, err)
+	}
+	s := shapes[0]
+	if s.color != "#e03131" || s.width != 3 || len(s.points) != 5 || s.points[4] != [2]float64{0, 0} {
+		t.Fatalf("a closed stroke returns to its start: %+v", s)
+	}
+	if s.points[3] != [2]float64{15, 5} {
+		t.Fatalf("h and v are relative: %v", s.points)
+	}
+	if shapes[1].text != "Hi there" || shapes[1].size != 24 || shapes[1].color != "#1971c2" {
+		t.Fatalf("%+v", shapes[1])
+	}
+}
+
+func TestPenCurvesEndWhereTheySay(t *testing.T) {
+	for _, d := range []string{"M0 0 C10 -20 30 -20 40 0", "M0 0 Q20 -30 40 0", "M0 0 c10 -20 30 -20 40 0", "M0 0 C10 -20 30 -20 40 0 S70 20 80 0"} {
+		pts, err := flatten(d)
+		if err != nil || len(pts) < 10 {
+			t.Fatalf("%s: %v %v", d, len(pts), err)
+		}
+	}
+	pts, _ := flatten("M0 0 Q20 -30 40 0")
+	if last := pts[len(pts)-1]; last != [2]float64{40, 0} {
+		t.Fatalf("the curve must end at its end point: %v", last)
+	}
+	// The apex of this quadratic is at t=0.5: y = -15.
+	if mid := pts[len(pts)/2]; mid[1] > -14 || mid[1] < -16 {
+		t.Fatalf("not the quadratic's curve: %v", mid)
+	}
+}
+
+func TestParsePenErrorsNameTheLine(t *testing.T) {
+	for src, want := range map[string]string{
+		"M0 0 L5 5\nM0 0 A5 5 0 0 1 9 9": "line 2: arcs",
+		"L5 5":                           "line 1: a stroke starts with M",
+		"text 1,2 hello":                 "line 1: text needs",
+		"box 1,2 3":                      "line 1: box needs four numbers",
+		"M0 0":                           "at least two points",
+	} {
+		if _, err := ParsePen(src); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: got %v, want %q", src, err, want)
+		}
+	}
+}
+
+// A fake server that keeps one drawing, to see what pen and img write.
+func fakeStore(t *testing.T) (saved func() map[string]any) {
+	var body []byte
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case "GET":
+			if body == nil {
+				w.WriteHeader(404)
+				io.WriteString(w, `{"error":"Not found"}`)
+				return
+			}
+			w.Write(body)
+		case "PUT":
+			body, _ = io.ReadAll(r.Body)
+			io.WriteString(w, "{}")
+		}
+	}))
+	t.Cleanup(server.Close)
+	t.Setenv("DRAW_URL", server.URL)
+	t.Setenv("DRAW_TOKEN", "x")
+	return func() map[string]any {
+		var m map[string]any
+		if err := json.Unmarshal(body, &m); err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+}
+
+func TestPenAppendsAndKeepsOtherKeys(t *testing.T) {
+	saved := fakeStore(t)
+	var out strings.Builder
+	pen := func(src string, args ...string) error {
+		out.Reset()
+		return run(append([]string{"pen", "cat"}, args...), strings.NewReader(src), &out)
+	}
+	if err := pen("M0 0 L50 0 L50 40\ntext 5,5 \"x\""); err != nil {
+		t.Fatal(err)
+	}
+	first := saved()
+	first["appState"] = map[string]any{"gridSize": 20}
+	if len(first["elements"].([]any)) != 2 {
+		t.Fatalf("%v", first)
+	}
+	el := first["elements"].([]any)[0].(map[string]any)
+	if el["type"] != "freedraw" || el["simulatePressure"] != true {
+		t.Fatalf("%v", el)
+	}
+	// A second call lands to the right of what is there, not on top of it.
+	if err := pen("M0 0 L10 10"); err != nil {
+		t.Fatal(err)
+	}
+	second := saved()["elements"].([]any)
+	if len(second) != 3 || second[2].(map[string]any)["x"].(float64) < 130 {
+		t.Fatalf("the new stroke overlaps the old: %v", second[2])
+	}
+	if err := pen("M0 0 L10 10", "--at", "500,600"); err != nil {
+		t.Fatal(err)
+	}
+	if last := saved()["elements"].([]any)[3].(map[string]any); last["x"] != 500.0 || last["y"] != 600.0 {
+		t.Fatalf("--at: %v", last)
+	}
+	if !strings.Contains(out.String(), "1 drawn at 500,600") {
+		t.Fatalf("%q", out.String())
+	}
+}
+
+func TestImgThenAnnotateOnImage(t *testing.T) {
+	saved := fakeStore(t)
+	dir := t.TempDir()
+	t.Chdir(dir)
+	f, _ := os.Create("code.png")
+	png.Encode(f, image.NewRGBA(image.Rect(0, 0, 400, 200)))
+	f.Close()
+
+	var out strings.Builder
+	if err := run([]string{"img", "doc", "code.png", "--at", "100,50"}, strings.NewReader(""), &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "image at 100,50 size 400x200") {
+		t.Fatalf("%q", out.String())
+	}
+	if err := run([]string{"pen", "doc", "--at", "image"}, strings.NewReader("box 10,10 100,20"), &out); err != nil {
+		t.Fatal(err)
+	}
+	d := saved()
+	els := d["elements"].([]any)
+	if box := els[1].(map[string]any); box["x"] != 110.0 || box["y"] != 60.0 {
+		t.Fatalf("annotation is placed relative to the image: %v", box)
+	}
+	if len(d["files"].(map[string]any)) != 1 {
+		t.Fatalf("the image must be embedded: %v", d["files"])
+	}
+	fakeStore(t) // a different, empty drawing
+	if err := run([]string{"pen", "nope", "--at", "image"}, strings.NewReader("box 1,1 2,2"), &out); err == nil {
+		t.Fatal("--at image without an image must fail")
+	}
+}
