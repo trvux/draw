@@ -50,7 +50,8 @@ export function createRenderer(pageUrl: string, chrome: string | undefined) {
       clearTimeout(idle)
       try {
         // Trình duyệt chết giữa chừng (hết RAM, bị kill): mở lại một lần rồi mới báo lỗi.
-        return await once(call).catch(() => {
+        return await once(call).catch((e) => {
+          console.error("render failed, starting a fresh browser:", e)
           reset()
           return once(call)
         })
@@ -62,7 +63,11 @@ export function createRenderer(pageUrl: string, chrome: string | undefined) {
     return job
   }
 
-  type Win = { renderScene: (s: unknown, f: string) => Promise<string>; renderReveal: (s: unknown) => Promise<string[]> }
+  type Win = {
+    renderScene: (s: unknown, f: string) => Promise<string>
+    revealStart: (s: unknown) => Promise<number>
+    revealFrame: (k: number) => Promise<string>
+  }
   const png = (b64: string) => new Blob([Buffer.from(b64, "base64")], { type: "image/png" })
 
   return {
@@ -71,8 +76,25 @@ export function createRenderer(pageUrl: string, chrome: string | undefined) {
       return format === "png" ? png(out) : out
     },
     /** Một ảnh PNG cho mỗi bước hiện dần của bản vẽ. */
-    async frames(scene: unknown): Promise<Blob[]> {
-      return (await enqueue((page) => page.evaluate((s) => (window as unknown as Win).renderReveal(s), scene))).map(png)
+    async frames(scene: unknown, limit: number): Promise<Blob[]> {
+      return enqueue(async (page) => {
+        const count = await page.evaluate((s) => (window as unknown as Win).revealStart(s), scene)
+        if (count > limit) throw new Error(`At most ${limit} steps per video, this drawing has ${count}`)
+        const frames: Blob[] = []
+        let reloads = 0
+        for (let k = 1; k <= count; k++) {
+          try {
+            frames.push(png(await page.evaluate((k) => (window as unknown as Win).revealFrame(k), k)))
+          } catch (e) {
+            // Chromium đôi khi tự tải lại trang sau vài chục khung: nạp lại cảnh rồi làm tiếp đúng khung đó.
+            if (++reloads > 5) throw e
+            await page.waitForFunction("document.documentElement.dataset.ready === '1'")
+            await page.evaluate((s) => (window as unknown as Win).revealStart(s), scene)
+            k--
+          }
+        }
+        return frames
+      })
     },
   }
 }

@@ -16,7 +16,8 @@ type Scene = { elements: El[]; appState?: Record<string, unknown>; files?: never
 declare global {
   interface Window {
     renderScene: (scene: Scene, format: "png" | "svg") => Promise<string>
-    renderReveal: (scene: Scene) => Promise<string[]>
+    revealStart: (scene: Scene) => Promise<number>
+    revealFrame: (k: number) => Promise<string>
   }
 }
 
@@ -42,10 +43,13 @@ window.renderScene = async (scene, format) => {
 
 // Một khung cho mỗi bước: bước k hiện k phần tử đầu theo thứ tự vẽ. Phần tử chưa tới lượt chỉ trong suốt
 // (không bị bỏ đi) nên mọi khung có cùng kích thước và cùng chỗ. Chữ gắn vào hình hiện cùng hình đó.
-window.renderReveal = async (scene) => {
+// Mỗi khung một lệnh gọi riêng: gom hết trong một lệnh làm trang hết bộ nhớ khi bản vẽ có cả trăm nét.
+let reveal: { options: ReturnType<typeof options>; steps: string[] } | undefined
+
+window.revealStart = async (scene) => {
   await document.fonts.ready
-  const o = options(scene)
-  const all = o.elements as El[]
+  const options_ = options(scene)
+  const all = options_.elements as El[]
   const steps: string[] = []
   for (const e of all) {
     // Mũi tên chờ tới khi hai đầu của nó đã hiện: câu chuyện đi từng hộp, nối tới đâu hiện tới đó.
@@ -58,12 +62,14 @@ window.renderReveal = async (scene) => {
     const ends = [e.startBinding, e.endBinding].map((b) => (b ? steps.indexOf(b.elementId) : -1))
     steps.splice(Math.max(...ends) + 1, 0, e.id)
   }
-  const frames: string[] = []
-  for (let k = 1; k <= steps.length; k++) {
-    const shown = new Set(steps.slice(0, k))
-    const elements = (o.elements as El[]).map((e) => (shown.has(e.containerId ?? e.id) ? e : { ...e, opacity: 0 }))
-    frames.push(await base64(await exportToBlob({ ...o, elements: elements as never[], exportPadding: 48, mimeType: "image/png" })))
-  }
-  return frames
+  reveal = { options: options_, steps }
+  return steps.length
+}
+
+window.revealFrame = async (k) => {
+  if (!reveal) throw new Error("revealStart first")
+  const shown = new Set(reveal.steps.slice(0, k))
+  const elements = (reveal.options.elements as El[]).map((e) => (shown.has(e.containerId ?? e.id) ? e : { ...e, opacity: 0 }))
+  return base64(await exportToBlob({ ...reveal.options, elements: elements as never[], exportPadding: 48, mimeType: "image/png" }))
 }
 document.documentElement.dataset.ready = "1"

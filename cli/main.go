@@ -23,7 +23,7 @@ draw pen <folder/name> [--at x,y|image]
                                    add pen strokes, text, boxes, arrows from stdin (see below)
 draw img <folder/name> <file> [--at x,y|image] [--width N]
                                    put a PNG/JPEG/GIF on the canvas, then annotate it with pen --at image
-draw x <folder/name> [-o file] [--step seconds]
+draw video <folder/name> [-o file] [--step seconds]
                                    make an mp4 that reveals the drawing step by step (0.8 s per step)
 draw login                         save the API token read from stdin
 
@@ -224,7 +224,7 @@ func run(args []string, in io.Reader, out io.Writer) error {
 			return fmt.Sprintf("image at %.0f,%.0f size %.0fx%.0f", o[0], o[1], w, h), err
 		})
 
-	case command == "x" && len(rest) == 2:
+	case command == "video" && len(rest) == 2:
 		step := "0.8"
 		if v := opt["--step"]; v != "" {
 			step = v

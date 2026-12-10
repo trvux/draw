@@ -43,7 +43,7 @@ func ParsePen(src string) ([]shape, error) {
 	return shapes, nil
 }
 
-var colour = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+var colour = regexp.MustCompile(`^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
 
 func parseLine(line string) (shape, error) {
 	s := shape{kind: "stroke"}
@@ -65,6 +65,9 @@ func parseLine(line string) (shape, error) {
 		switch {
 		case colour.MatchString(f):
 			s.color = f
+			if len(f) == 4 {
+				s.color = "#" + strings.Repeat(string(f[1]), 2) + strings.Repeat(string(f[2]), 2) + strings.Repeat(string(f[3]), 2)
+			}
 		case len(f) > 1 && f[0] == 'w' && s.kind == "stroke":
 			w, err := strconv.ParseFloat(f[1:], 64)
 			if err != nil {
@@ -78,6 +81,10 @@ func parseLine(line string) (shape, error) {
 	body := strings.Join(rest, " ")
 	switch s.kind {
 	case "stroke":
+		if first := strings.TrimLeft(body, " "); first != "" && !strings.ContainsRune("MmLlHhVvCcSsQqTtZzAa", rune(first[0])) {
+			word, _, _ := strings.Cut(first, " ")
+			return s, fmt.Errorf("unknown word %q: a colour is #rrggbb, a width is w3, a stroke starts with M", word)
+		}
 		pts, err := flatten(body)
 		if err != nil {
 			return s, err
@@ -160,6 +167,8 @@ func flatten(d string) ([][2]float64, error) {
 			}
 		} else if cmd == 0 {
 			return nil, fmt.Errorf("a stroke starts with M")
+		} else if len(toks[i]) == 1 && toks[i][0] >= 'A' {
+			return nil, fmt.Errorf("unknown path command %q", toks[i])
 		}
 		rel := cmd >= 'a'
 		var err error

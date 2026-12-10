@@ -27,6 +27,10 @@ arrow 0,0 50,60`)
 	if s.points[3] != [2]float64{15, 5} {
 		t.Fatalf("h and v are relative: %v", s.points)
 	}
+	short, err := ParsePen("#f00 M0 0 L1 1")
+	if err != nil || short[0].color != "#ff0000" {
+		t.Fatalf("a 3-digit colour expands: %+v %v", short, err)
+	}
 	if shapes[1].text != "Hi there" || shapes[1].size != 24 || shapes[1].color != "#1971c2" {
 		t.Fatalf("%+v", shapes[1])
 	}
@@ -56,6 +60,8 @@ func TestParsePenErrorsNameTheLine(t *testing.T) {
 		"text 1,2 hello":                 "line 1: text needs",
 		"box 1,2 3":                      "line 1: box needs four numbers",
 		"M0 0":                           "at least two points",
+		"red M0 0 L5 5":                  `unknown word "red"`,
+		"M0 0 L5 5 j":                    `unknown path command "j"`,
 	} {
 		if _, err := ParsePen(src); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: got %v, want %q", src, err, want)
