@@ -28,19 +28,19 @@ export function ItemMenu({
         {node.children && (
           <>
             <DropdownMenuItem onSelect={() => actions.newDrawing(node.path)}>
-              <SquarePenIcon /> Bản vẽ mới
+              <SquarePenIcon /> New drawing
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => actions.newFolder(node.path)}>
-              <FolderPlusIcon /> Folder mới
+              <FolderPlusIcon /> New folder
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
         )}
         <DropdownMenuItem onSelect={() => actions.rename(node.path)}>
-          <PencilIcon /> Đổi tên
+          <PencilIcon /> Rename
         </DropdownMenuItem>
         <DropdownMenuItem variant="destructive" onSelect={() => actions.remove(node.path)}>
-          <Trash2Icon /> Chuyển vào thùng rác
+          <Trash2Icon /> Move to trash
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

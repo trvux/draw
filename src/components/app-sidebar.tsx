@@ -56,7 +56,7 @@ function Folder({ node, active, actions }: { node: Node; active: string; actions
         >
           <CollapsibleTrigger
             className={`grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-sidebar-accent ${children.length ? "" : "invisible"}`}
-            aria-label={`Mở rộng ${node.name}`}
+            aria-label={`Expand ${node.name}`}
           >
             <ChevronRightIcon className={`size-3.5 transition-transform ${open ? "rotate-90" : ""}`} />
           </CollapsibleTrigger>
@@ -69,7 +69,7 @@ function Folder({ node, active, actions }: { node: Node; active: string; actions
             <span>{node.name}</span>
           </SidebarMenuButton>
           <ItemMenu node={node} actions={actions}>
-            <SidebarMenuAction showOnHover aria-label={`Tuỳ chọn cho ${node.name}`}>
+            <SidebarMenuAction showOnHover aria-label={`Options for ${node.name}`}>
               <MoreHorizontalIcon />
             </SidebarMenuAction>
           </ItemMenu>
@@ -120,7 +120,7 @@ export function AppSidebar({
           <SidebarMenuItem>
             <SidebarMenuButton onClick={done(onSearch)}>
               <SearchIcon />
-              <span>Tìm kiếm</span>
+              <span>Search</span>
               <Kbd className="ml-auto max-md:hidden">⌘P</Kbd>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -130,7 +130,7 @@ export function AppSidebar({
               onClick={done(() => actions.go({ type: "recent" }))}
             >
               <ClockIcon />
-              <span>Gần đây</span>
+              <span>Recent</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -140,7 +140,7 @@ export function AppSidebar({
           <SidebarGroupLabel>Project</SidebarGroupLabel>
           <SidebarGroupAction
             className="right-4"
-            aria-label="Project mới"
+            aria-label="New project"
             onClick={done(() => actions.newFolder(""))}
           >
             <FolderPlusIcon />
@@ -152,7 +152,7 @@ export function AppSidebar({
               ))}
             </SidebarMenu>
             {folders(tree).length === 0 && (
-              <p className="px-2 py-1 text-sm text-muted-foreground">Chưa có project.</p>
+              <p className="px-2 py-1 text-sm text-muted-foreground">No projects yet.</p>
             )}
           </SidebarGroupContent>
         </SidebarGroup>
@@ -162,13 +162,13 @@ export function AppSidebar({
           <SidebarMenuItem>
             <SidebarMenuButton onClick={done(onOpenTrash)}>
               <Trash2Icon />
-              <span>Thùng rác</span>
+              <span>Trash</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton onClick={onToggleTheme}>
               {dark ? <SunIcon /> : <MoonIcon />}
-              <span>{dark ? "Giao diện sáng" : "Giao diện tối"}</span>
+              <span>{dark ? "Light mode" : "Dark mode"}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

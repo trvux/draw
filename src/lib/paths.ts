@@ -30,11 +30,11 @@ export function toHash(view: View) {
   return "#" + encodeURIComponent(view.path + (view.type === "folder" ? "/" : ""))
 }
 
-const relative = new Intl.RelativeTimeFormat("vi", { numeric: "auto" })
+const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" })
 
 export function timeAgo(time: number) {
   const minutes = Math.round((time - Date.now()) / 60_000)
-  if (minutes > -1) return "vừa xong"
+  if (minutes > -1) return "just now"
   if (minutes > -60) return relative.format(minutes, "minute")
   if (minutes > -60 * 24) return relative.format(Math.round(minutes / 60), "hour")
   return relative.format(Math.round(minutes / 60 / 24), "day")

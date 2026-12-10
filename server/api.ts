@@ -21,7 +21,7 @@ function check(path: unknown): string {
   const ok =
     typeof path === "string" &&
     path.split("/").every((s) => s && !s.startsWith(".") && !/[\\\0]/.test(s))
-  if (!ok) throw new HttpError(400, "Tên không hợp lệ")
+  if (!ok) throw new HttpError(400, "Invalid name")
   return path as string
 }
 
@@ -36,12 +36,12 @@ export function createHandler(root: string) {
       const info = await stat(full).catch(() => null)
       if (info && info.isDirectory() === dir) return { full, dir }
     }
-    throw new HttpError(404, "Không tìm thấy")
+    throw new HttpError(404, "Not found")
   }
 
   async function assertFree(path: string) {
     if ((await exists(dirOf(path))) || (await exists(fileOf(path))))
-      throw new HttpError(409, "Tên này đã có rồi")
+      throw new HttpError(409, "That name already exists")
   }
 
   async function list(rel = ""): Promise<Node[]> {
@@ -65,9 +65,9 @@ export function createHandler(root: string) {
 
   // Mục trong thùng rác: .trash/<id>/meta.json + .trash/<id>/item
   async function trashed(id: string) {
-    if (!/^[\w-]+$/.test(id)) throw new HttpError(400, "Mã không hợp lệ")
+    if (!/^[\w-]+$/.test(id)) throw new HttpError(400, "Invalid id")
     const meta = Bun.file(join(trash, id, "meta.json"))
-    if (!(await meta.exists())) throw new HttpError(404, "Không tìm thấy")
+    if (!(await meta.exists())) throw new HttpError(404, "Not found")
     return { id, ...((await meta.json()) as { path: string; dir: boolean }) }
   }
 
@@ -95,7 +95,7 @@ export function createHandler(root: string) {
         if (from === to) return {}
         const source = await locate(from)
         await assertFree(to)
-        if (to.startsWith(from + "/")) throw new HttpError(400, "Không thể chuyển vào chính nó")
+        if (to.startsWith(from + "/")) throw new HttpError(400, "Cannot move a folder into itself")
         await rename(source.full, source.dir ? dirOf(to) : fileOf(to))
         return {}
       }
@@ -112,7 +112,7 @@ export function createHandler(root: string) {
 
       case "GET /api/file": {
         const file = Bun.file(fileOf(query("path")))
-        if (!(await file.exists())) throw new HttpError(404, "Không tìm thấy")
+        if (!(await file.exists())) throw new HttpError(404, "Not found")
         return new Response(file, { headers: { "content-type": "application/json" } })
       }
 
@@ -120,7 +120,7 @@ export function createHandler(root: string) {
         const file = Bun.file(fileOf(query("path")))
         const scene = (await file.exists()) ? await file.json().catch(() => null) : null
         const match = /^data:(image\/(?:webp|png));base64,(.+)$/.exec(scene?.thumbnail ?? "")
-        if (!match) throw new HttpError(404, "Chưa có hình")
+        if (!match) throw new HttpError(404, "No thumbnail")
         return new Response(Buffer.from(match[2], "base64"), {
           // URL kèm thời gian sửa (?v=) nên cache được vĩnh viễn.
           headers: { "content-type": match[1], "cache-control": "private, max-age=31536000, immutable" },
@@ -129,7 +129,7 @@ export function createHandler(root: string) {
 
       case "PUT /api/file": {
         const full = fileOf(query("path"))
-        if (!(await exists(full))) throw new HttpError(404, "Bản vẽ đã bị xoá hoặc đổi tên")
+        if (!(await exists(full))) throw new HttpError(404, "The drawing was deleted or renamed")
         // Ghi ra file tạm rồi đổi tên để không bao giờ có file ghi dở.
         const tmp = join(dirname(full), `.${crypto.randomUUID()}.tmp`)
         await writeFile(tmp, await req.text())
@@ -158,20 +158,20 @@ export function createHandler(root: string) {
         return {}
       }
     }
-    throw new HttpError(404, "Không tìm thấy")
+    throw new HttpError(404, "Not found")
   }
 
   return async (req: Request): Promise<Response> => {
     try {
       // Chặn trang web khác gửi lệnh ghi bằng phiên đăng nhập của mình.
       if (req.method !== "GET" && req.headers.get("sec-fetch-site") === "cross-site")
-        throw new HttpError(403, "Bị chặn")
+        throw new HttpError(403, "Blocked")
       const result = await route(req)
       return result instanceof Response ? result : Response.json(result)
     } catch (error) {
       const status = error instanceof HttpError ? error.status : 500
       if (status === 500) console.error(error)
-      const message = error instanceof HttpError ? error.message : "Lỗi server"
+      const message = error instanceof HttpError ? error.message : "Server error"
       return Response.json({ error: message }, { status })
     }
   }

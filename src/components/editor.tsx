@@ -1,6 +1,24 @@
-import { Excalidraw, MainMenu, exportToBlob, getSceneVersion, serializeAsJSON } from "@excalidraw/excalidraw"
+import {
+  Excalidraw,
+  MainMenu,
+  exportToBlob,
+  exportToClipboard,
+  exportToSvg,
+  getSceneVersion,
+  serializeAsJSON,
+} from "@excalidraw/excalidraw"
 import "@excalidraw/excalidraw/index.css"
-import { memo, useCallback, useEffect, useRef, useState, type ComponentProps } from "react"
+import { CopyIcon, FileDownIcon, ImageDownIcon } from "lucide-react"
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react"
 import { toast } from "sonner"
 
 import { api, saver, saveState } from "@/lib/api"
@@ -10,13 +28,25 @@ type Change = Parameters<NonNullable<Props["onChange"]>>
 
 const LIBRARY = "draw-library"
 
+function download(blob: Blob, filename: string) {
+  const link = document.createElement("a")
+  link.href = URL.createObjectURL(blob)
+  link.download = filename
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+}
+
 /** Hình thu nhỏ cho trang chủ, lưu ngay trong file bản vẽ. */
 async function thumbnailOf([elements, appState, files]: Change) {
   const visible = elements.filter((e) => !e.isDeleted)
   if (visible.length === 0) return ""
   const blob = await exportToBlob({
     elements: visible,
-    appState: { ...appState, exportBackground: true, exportWithDarkMode: false },
+    appState: {
+      ...appState,
+      exportBackground: true,
+      exportWithDarkMode: false,
+    },
     files,
     mimeType: "image/webp",
     quality: 0.8,
@@ -39,6 +69,66 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
   const seen = useRef("")
   const timers = useRef({ save: 0, thumbnail: 0 })
   const queue = useRef(Promise.resolve())
+  const excalidraw =
+    useRef<Parameters<NonNullable<Props["excalidrawAPI"]>>[0]>(null)
+  const name = path.split("/").pop()!
+
+  async function exportAs(kind: "png" | "svg" | "copy" | "file") {
+    const editor = excalidraw.current
+    if (!editor) return
+    const elements = editor.getSceneElements()
+    const appState = { ...editor.getAppState(), exportBackground: true }
+    const files = editor.getFiles()
+    if (elements.length === 0) return void toast("The drawing is empty")
+    try {
+      if (kind === "file") {
+        const json = serializeAsJSON(elements, appState, files, "local")
+        download(
+          new Blob([json], { type: "application/json" }),
+          `${name}.excalidraw`
+        )
+      } else if (kind === "svg") {
+        const svg = await exportToSvg({ elements, appState, files })
+        download(
+          new Blob([svg.outerHTML], { type: "image/svg+xml" }),
+          `${name}.svg`
+        )
+      } else if (kind === "copy") {
+        await exportToClipboard({ elements, appState, files, type: "png" })
+        toast("Image copied")
+      } else {
+        const png = await exportToBlob({
+          elements,
+          appState,
+          files,
+          exportPadding: 24,
+          getDimensions: (width: number, height: number) => ({
+            width: width * 2,
+            height: height * 2,
+            scale: 2,
+          }),
+        })
+        download(png, `${name}.png`)
+      }
+    } catch (error) {
+      toast.error(`Export failed: ${(error as Error).message}`)
+    }
+  }
+
+  /** Bấm chuột vào công cụ ảnh: chọn file xong đặt thẳng giữa màn hình, khỏi bấm thêm. */
+  function placeImageDirectly(event: MouseEvent) {
+    const target = event.target as HTMLElement
+    if (
+      !target.closest("label")?.querySelector('[data-testid="toolbar-image"]')
+    )
+      return
+    event.preventDefault()
+    event.stopPropagation()
+    excalidraw.current?.setActiveTool({
+      type: "image",
+      insertOnCanvasDirectly: true,
+    })
+  }
 
   const save = useCallback(() => {
     clearTimeout(timers.current.save)
@@ -47,7 +137,10 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
       dirty.current = false
       const json = serializeAsJSON(...scene.current, "local")
       const body = thumbnail.current
-        ? json.replace(/\s*\}\s*$/, `,\n"thumbnail": ${JSON.stringify(thumbnail.current)}\n}`)
+        ? json.replace(
+            /\s*\}\s*$/,
+            `,\n"thumbnail": ${JSON.stringify(thumbnail.current)}\n}`
+          )
         : json
       try {
         await api.save(path, body)
@@ -55,7 +148,9 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
       } catch (error) {
         dirty.current = true
         saveState.set("error")
-        toast.error(`Chưa lưu được: ${(error as Error).message}`, { id: "save" })
+        toast.error(`Not saved: ${(error as Error).message}`, {
+          id: "save",
+        })
       }
     })
     return queue.current
@@ -66,7 +161,9 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
     clearTimeout(timers.current.thumbnail)
     if (staleThumbnail.current && scene.current) {
       staleThumbnail.current = false
-      thumbnail.current = await thumbnailOf(scene.current).catch(() => thumbnail.current)
+      thumbnail.current = await thumbnailOf(scene.current).catch(
+        () => thumbnail.current
+      )
       dirty.current = true
     }
     await save()
@@ -107,46 +204,98 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
 
   if (!data) return null
 
+  /** Phím tắt 9 cũng vậy. */
+  function imageShortcut(event: KeyboardEvent) {
+    const target = event.target as HTMLElement
+    if (event.key !== "9" || event.metaKey || event.ctrlKey || event.altKey)
+      return
+    if (
+      target.isContentEditable ||
+      target.closest("input:not([type=radio]), textarea")
+    )
+      return
+    event.preventDefault()
+    event.stopPropagation()
+    excalidraw.current?.setActiveTool({
+      type: "image",
+      insertOnCanvasDirectly: true,
+    })
+  }
+
   return (
-    <Excalidraw
-      initialData={data}
-      theme={dark ? "dark" : "light"}
-      langCode="vi-VN"
-      name={path.split("/").pop()}
-      UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false } }}
-      onChange={(...change) => {
-        // onChange bắn cả khi chỉ rê chuột hay cuộn: bỏ qua nếu nội dung không đổi.
-        const [elements, appState, files] = change
-        const version = `${getSceneVersion(elements)}:${Object.keys(files).length}:${appState.viewBackgroundColor}:${appState.gridModeEnabled}`
-        if (version === seen.current) return
-        const first = seen.current === ""
-        seen.current = version
-        scene.current = change
-        // Lần đầu là lúc vừa mở: chỉ cần làm gì nếu file chưa có hình thu nhỏ.
-        if (first) {
-          staleThumbnail.current = !thumbnail.current && elements.length > 0
-          return
-        }
-        dirty.current = true
-        staleThumbnail.current = true
-        saveState.set("saving")
-        clearTimeout(timers.current.save)
-        clearTimeout(timers.current.thumbnail)
-        timers.current.save = window.setTimeout(save, 800)
-        timers.current.thumbnail = window.setTimeout(flush, 4000)
-      }}
-      onLibraryChange={(items) => localStorage.setItem(LIBRARY, JSON.stringify(items))}
+    <div
+      className="size-full"
+      onClickCapture={placeImageDirectly}
+      onKeyDownCapture={imageShortcut}
     >
-      <MainMenu>
-        <MainMenu.DefaultItems.SaveAsImage />
-        <MainMenu.DefaultItems.Export />
-        <MainMenu.DefaultItems.SearchMenu />
-        <MainMenu.DefaultItems.Help />
-        <MainMenu.DefaultItems.ClearCanvas />
-        <MainMenu.Separator />
-        <MainMenu.DefaultItems.ChangeCanvasBackground />
-      </MainMenu>
-    </Excalidraw>
+      <Excalidraw
+        excalidrawAPI={(editor) => (excalidraw.current = editor)}
+        initialData={data}
+        theme={dark ? "dark" : "light"}
+        name={name}
+        UIOptions={{
+          canvasActions: {
+            loadScene: false,
+            saveToActiveFile: false,
+            export: false,
+          },
+        }}
+        onChange={(...change) => {
+          // onChange bắn cả khi chỉ rê chuột hay cuộn: bỏ qua nếu nội dung không đổi.
+          const [elements, appState, files] = change
+          const version = `${getSceneVersion(elements)}:${Object.keys(files).length}:${appState.viewBackgroundColor}:${appState.gridModeEnabled}`
+          if (version === seen.current) return
+          const first = seen.current === ""
+          seen.current = version
+          scene.current = change
+          // Lần đầu là lúc vừa mở: chỉ cần làm gì nếu file chưa có hình thu nhỏ.
+          if (first) {
+            staleThumbnail.current = !thumbnail.current && elements.length > 0
+            return
+          }
+          dirty.current = true
+          staleThumbnail.current = true
+          saveState.set("saving")
+          clearTimeout(timers.current.save)
+          clearTimeout(timers.current.thumbnail)
+          timers.current.save = window.setTimeout(save, 800)
+          timers.current.thumbnail = window.setTimeout(flush, 4000)
+        }}
+        onLibraryChange={(items) =>
+          localStorage.setItem(LIBRARY, JSON.stringify(items))
+        }
+      >
+        <MainMenu>
+          <MainMenu.Item
+            icon={<ImageDownIcon />}
+            onSelect={() => exportAs("png")}
+          >
+            Download PNG
+          </MainMenu.Item>
+          <MainMenu.Item
+            icon={<ImageDownIcon />}
+            onSelect={() => exportAs("svg")}
+          >
+            Download SVG
+          </MainMenu.Item>
+          <MainMenu.Item icon={<CopyIcon />} onSelect={() => exportAs("copy")}>
+            Copy as image
+          </MainMenu.Item>
+          <MainMenu.Item
+            icon={<FileDownIcon />}
+            onSelect={() => exportAs("file")}
+          >
+            Download .excalidraw file
+          </MainMenu.Item>
+          <MainMenu.Separator />
+          <MainMenu.DefaultItems.SearchMenu />
+          <MainMenu.DefaultItems.Help />
+          <MainMenu.DefaultItems.ClearCanvas />
+          <MainMenu.Separator />
+          <MainMenu.DefaultItems.ChangeCanvasBackground />
+        </MainMenu>
+      </Excalidraw>
+    </div>
   )
 }
 

@@ -44,12 +44,12 @@ export function SearchDialog({
   }
 
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} title="Tìm bản vẽ" description="">
+    <CommandDialog open={open} onOpenChange={onOpenChange} title="Search drawings" description="">
       <Command>
-        <CommandInput placeholder="Tên bản vẽ hoặc folder…" />
+        <CommandInput placeholder="Drawing or folder name…" />
         <CommandList>
-          <CommandEmpty>Không tìm thấy.</CommandEmpty>
-          <CommandGroup heading="Bản vẽ">
+          <CommandEmpty>No results.</CommandEmpty>
+          <CommandGroup heading="Drawings">
             {drawings(tree).map((node) => (
               <CommandItem key={node.path} value={node.path} onSelect={() => run(() => onPick(node.path))}>
                 <FileIcon />
@@ -60,9 +60,9 @@ export function SearchDialog({
               </CommandItem>
             ))}
           </CommandGroup>
-          <CommandGroup heading="Lệnh">
+          <CommandGroup heading="Actions">
             <CommandItem onSelect={() => run(onNewDrawing)}>
-              <SquarePenIcon /> Bản vẽ mới
+              <SquarePenIcon /> New drawing
             </CommandItem>
           </CommandGroup>
         </CommandList>

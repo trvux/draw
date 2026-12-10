@@ -10,7 +10,7 @@ async function request(method: string, url: string, body?: string) {
   })
   if (!res.ok) {
     const data = await res.json().catch(() => null)
-    throw new Error(data?.error ?? `Lỗi ${res.status}`)
+    throw new Error(data?.error ?? `Error ${res.status}`)
   }
   return res.json()
 }
