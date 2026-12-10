@@ -1,7 +1,7 @@
 package main
 
 const usage = `draw put <folder/name> [--force]   draw the diagram read from stdin
-draw get [folder/name]             print a diagram as text, or list drawings
+draw get [folder/name] [--pen]     print a diagram as text, or list drawings; --pen prints a pen drawing as pen lines
 draw down <folder/name> [-o file] [--format png|svg|excalidraw]
                                    save a drawing as an image or file (png by default; -o - prints it)
 draw pen <folder/name> [--at x,y|image] [--base other]

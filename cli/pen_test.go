@@ -255,3 +255,40 @@ func TestImgThenAnnotateOnImage(t *testing.T) {
 		t.Fatal("--at image without an image must fail")
 	}
 }
+
+func TestReadPenRoundTrip(t *testing.T) {
+	src := `#e03131 w3 f#ffd8a8 M10 10 L50 10 L50 40 Z
+box 5,60 100,40 #2f9e44 f#d3f9d8 r0
+ellipse 60,120 30,20 h#a5d8ff o40
+arrow 0,150 80,170 #e03131
+text 20,190 "Hello" 24 #1971c2
+`
+	shapes, err := ParsePen(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := emptyDoc()
+	d.addShapes(shapes, [2]float64{0, 0})
+	scene, _ := json.Marshal(map[string]any{"elements": d.elements})
+	got, err := ReadPen(scene)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := ParsePen(got)
+	if err != nil {
+		t.Fatalf("read-back is not valid pen: %v\n%s", err, got)
+	}
+	if len(again) != len(shapes) {
+		t.Fatalf("%d shapes back, want %d:\n%s", len(again), len(shapes), got)
+	}
+	for i := range shapes {
+		a, b := shapes[i], again[i]
+		if a.kind != b.kind || a.color != b.color || a.fill != b.fill || a.hatch != b.hatch || a.opacity != b.opacity {
+			t.Errorf("shape %d: %+v became %+v", i, a, b)
+		}
+	}
+	// Coordinates come back relative to the top-left of the content (here 10 px higher: the first stroke starts at y=10).
+	if !strings.Contains(got, `text 20,180 "Hello" 24 #1971c2`) || !strings.Contains(got, "ellipse 60,110 30,20 h#a5d8ff o40") {
+		t.Errorf("unexpected read-back:\n%s", got)
+	}
+}

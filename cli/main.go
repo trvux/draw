@@ -41,7 +41,7 @@ func run(args []string, in io.Reader, out io.Writer) error {
 		switch a := args[i]; a {
 		case "--force":
 			force = true
-		case "--check":
+		case "--check", "--pen":
 			opt[a] = "1"
 		case "--format", "-o", "--at", "--width", "--step", "--base", "--tween", "--ease", "--fps":
 			if i+1 == len(args) {
@@ -193,6 +193,14 @@ func run(args []string, in io.Reader, out io.Writer) error {
 		data, err := c.call("GET", query, nil)
 		if err != nil {
 			return err
+		}
+		if _, pen := opt["--pen"]; pen {
+			text, err := ReadPen(data)
+			if err != nil {
+				return err
+			}
+			fmt.Fprint(out, text)
+			return nil
 		}
 		graph, err := Read(data)
 		if err != nil {
