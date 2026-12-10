@@ -81,3 +81,21 @@ at 1 drop ball`)
   expect(ball[25]!.y).toBeCloseTo(20, 0) // held until t = 1 s
   expect(ball[59]!.y).toBeGreaterThan(100) // then falls
 }, 60_000)
+
+real("kinematic platforms move on command and carry what stands on them", async () => {
+  const render = createRenderer(`http://127.0.0.1:${site.port}/render.html`, chrome)
+  const box = (w: number, h: number) => ({ ...scene.elements[0]!, x: 0, y: 0, width: w, height: h })
+  const spec = parseAnim(`size 600,300
+fps 30
+hz 60
+time 3
+body plat = a/p at 100,200 kinematic vel 100,0
+body crate = a/c at 100,175 friction 1
+at 2 move plat -100,0`)
+  const trace = await render.trace(spec, { "a/p": { elements: [box(200, 20)] }, "a/c": { elements: [box(30, 30)] } })
+  const plat = trace.map((r) => r.bodies[0]!), crate = trace.map((r) => r.bodies[1]!)
+  expect(plat[59]!.x).toBeGreaterThan(190) // 100 px/s for 2 s
+  expect(plat[59]!.y).toBeCloseTo(200, 0) // not pushed by gravity or the crate
+  expect(crate[59]!.x).toBeGreaterThan(150) // rode along
+  expect(plat[89]!.x).toBeLessThan(plat[59]!.x) // reversed after the move event
+}, 60_000)

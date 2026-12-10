@@ -1,4 +1,5 @@
 // Đọc script hoạt hình (mỗi dòng một lệnh) thành Spec. Lỗi nêu số dòng để LLM sửa đúng dòng đó.
+import { expand } from "./anim-expand"
 import { STEPS_PER_SECOND, type Item, type Joint, type Op, type Spec, type Static, type Vec } from "../src/anim-spec"
 
 export const MAX_ANIM_FRAMES = 1800
@@ -102,6 +103,12 @@ export function parseAnim(source: string): Spec {
         if (t[2] !== "base" && !b!.poses[t[2] ?? ""]) bad(`pose: body ${t[1]} has no pose ${t[2] ?? ""} (use "base" for the first drawing)`)
         return { op: "pose", body: t[1]!, pose: t[2]! }
       }
+      case "move": {
+        const b = bodies.get(t[1] ?? "")
+        if (!b) bad(`move: no body called ${t[1] ?? ""}`)
+        if (!b!.kinematic) bad(`move: body ${t[1]} is not kinematic (add: kinematic)`)
+        return { op: "move", body: t[1]!, v: vec(t[2], "move"), w: t[3] === undefined ? 0 : num(t[3], "move spin") }
+      }
       case "kick": {
         if (!bodies.has(t[1] ?? "")) bad(`kick: no body called ${t[1] ?? ""}`)
         return { op: "kick", body: t[1]!, v: vec(t[2], "kick") }
@@ -126,9 +133,8 @@ export function parseAnim(source: string): Spec {
     return bad(`unknown command ${JSON.stringify(t[0])}`)
   }
 
-  source.split("\n").forEach((raw, n) => {
-    const line = raw.replace(/\/\/.*$/, "").trim()
-    if (!line) return
+  expand(source).forEach(({ text: line, n: n0 }) => {
+    const n = n0 - 1
     const t = line.split(/\s+/)
     try {
       switch (t[0]) {
@@ -185,7 +191,7 @@ export function parseAnim(source: string): Spec {
           claim(n2)
           const it: Extract<Item, { kind: "body" }> = {
             kind: "body", name: n2, path: t[3]!, at: [0, 0], rot: 0, circle: false, density: 1, friction: 0.5, restitution: 0.2,
-            vel: [0, 0], scale: 1, lock: false, hold: false, damping: 0, attach: {}, poses: {},
+            vel: [0, 0], scale: 1, lock: false, hold: false, kinematic: false, damping: 0, attach: {}, poses: {},
           }
           let placed = false
           for (let i = 4; i < t.length; ) {
@@ -193,6 +199,7 @@ export function parseAnim(source: string): Spec {
             if (k === "circle") { it.circle = true; i += 1; continue }
             if (k === "lock") { it.lock = true; i += 1; continue }
             if (k === "hold") { it.hold = true; i += 1; continue }
+            if (k === "kinematic") { it.kinematic = true; i += 1; continue }
             const v = t[i + 1]
             if (k === "at") { it.at = vec(v, "at"); placed = true }
             else if (k === "rot") it.rot = (num(v, "rot") * Math.PI) / 180

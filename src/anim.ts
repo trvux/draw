@@ -110,7 +110,7 @@ window.animStart = async (spec, drawings) => {
     const sp = layerSprites[i]!
     const w = sp.w * (sp.scale / sp.ss)
     const h = sp.h * (sp.scale / sp.ss)
-    let desc = (it.hold ? RAPIER.RigidBodyDesc.fixed() : RAPIER.RigidBodyDesc.dynamic())
+    let desc = (it.hold ? RAPIER.RigidBodyDesc.fixed() : it.kinematic ? RAPIER.RigidBodyDesc.kinematicVelocityBased() : RAPIER.RigidBodyDesc.dynamic())
       .setTranslation(it.at[0] / pxm, it.at[1] / pxm)
       .setRotation(it.rot)
       .setLinvel(it.vel[0] / pxm, it.vel[1] / pxm)
@@ -176,7 +176,11 @@ window.animStart = async (spec, drawings) => {
         const l = live.get(op.joint)
         if (l) (l.handle as import("@dimforge/rapier2d-compat").RevoluteImpulseJoint).configureMotorVelocity(op.v, l.joint.force)
       } else if (op.op === "pose") bodies.get(op.body)!.pose = op.pose
-      else if (op.op === "kick") {
+      else if (op.op === "move") {
+        const b = bodies.get(op.body)!.body
+        b.setLinvel({ x: op.v[0] / pxm, y: op.v[1] / pxm }, true)
+        b.setAngvel(op.w, true)
+      } else if (op.op === "kick") {
         const b = bodies.get(op.body)!.body
         const v = b.linvel()
         b.setLinvel({ x: v.x + op.v[0] / pxm, y: v.y + op.v[1] / pxm }, true)
@@ -223,6 +227,15 @@ window.animStart = async (spec, drawings) => {
 }
 
 window.animTrace = () => frames.map((f, k) => ({ t: k / current!.spec.fps, bodies: f.bodies.map(({ x, y, angle }) => ({ x, y, angle })) }))
+
+// Nhường một nhịp mà không bị setTimeout làm tròn lên 4 ms mỗi lần.
+function yieldNow(): Promise<void> {
+  return new Promise((resolve) => {
+    const c = new MessageChannel()
+    c.port1.onmessage = () => { c.port1.close(); resolve() }
+    c.port2.postMessage(0)
+  })
+}
 
 function paint(k: number) {
   if (!current || !canvas) throw new Error("animStart first")
@@ -298,12 +311,12 @@ window.animVideo = async () => {
   encoder.configure(config)
   for (let k = 0; k < frames.length; k++) {
     if (failure) throw failure
-    await new Promise((r) => setTimeout(r)) // nhường trình duyệt dọn bộ nhớ giữa các khung
+    await yieldNow() // nhường trình duyệt dọn bộ nhớ giữa các khung
     paint(k)
     const frame = new VideoFrame(canvas, { timestamp: Math.round((k * 1e6) / fps) })
     encoder.encode(frame, { keyFrame: k % 60 === 0 })
     frame.close()
-    while (encoder.encodeQueueSize > 1) await new Promise((r) => encoder.addEventListener("dequeue", r, { once: true }))
+    while (encoder.encodeQueueSize > 4) await new Promise((r) => encoder.addEventListener("dequeue", r, { once: true }))
   }
   await encoder.flush()
   if (failure) throw failure
@@ -341,7 +354,7 @@ window.animFrames = async (from, count) => {
   for (let k = from; k < Math.min(from + count, frames.length); k++) {
     paint(k)
     out.push(canvas!.toDataURL("image/jpeg", 0.92).split(",")[1]!)
-    await new Promise((r) => setTimeout(r)) // nhường trình duyệt dọn bộ nhớ; vẽ liền tay nhiều khung 1080p làm trang chết
+    await yieldNow() // nhường trình duyệt dọn bộ nhớ; vẽ liền tay nhiều khung 1080p làm trang chết
   }
   return out
 }

@@ -24,6 +24,7 @@ export type Op =
   | { op: "drop"; body: string }
   | { op: "spin"; joint: string; v: number }
   | { op: "kick"; body: string; v: Vec }
+  | { op: "move"; body: string; v: Vec; w: number } // đổi vận tốc của vật kinematic (sàn di động)
   | { op: "camera"; follow?: string; at?: Vec; zoom?: number; lag?: number }
 
 export type Item =
@@ -42,6 +43,7 @@ export type Item =
       scale: number
       lock: boolean
       hold: boolean
+      kinematic: boolean // sàn/trục di động: đi theo vận tốc đặt, không bị đẩy lùi
       damping: number
       attach: Record<string, Vec>
       poses: Record<string, string>
