@@ -228,10 +228,14 @@ body .excalidraw.excalidraw--mobile .mobile-misc-tools-container {
   padding: 2px;
   gap: 2px;
 }
-/* Ô đang chọn phải bo tròn và vừa khít, không vuông và hụt mép phải. */
-body .excalidraw.excalidraw--mobile .mobile-misc-tools-container .ToolIcon__icon,
-body .excalidraw.excalidraw--mobile .mobile-misc-tools-container .default-sidebar-trigger {
+/* Ba ô cùng cỡ, cùng bo góc: ô đang chọn (Library hoặc tay nắm) khít trong đảo, không vuông, không hụt mép. */
+body .excalidraw.excalidraw--mobile .mobile-misc-tools-container :is(.ToolIcon, .ToolIcon__icon, .default-sidebar-trigger, .sidebar-trigger__label-element) {
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: calc(var(--border-radius-lg) - 2px);
+}
+body .excalidraw.excalidraw--mobile .mobile-misc-tools-container .ToolIcon__icon {
+  justify-content: center;
 }
 
 /* Màn hình bo góc, có thanh home: nội dung tràn hết màn hình (viewport-fit=cover) nên chừa lề an toàn
