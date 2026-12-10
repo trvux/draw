@@ -3,9 +3,10 @@
 Source of truth is `src/index.css` (tokens) and `src/components/ui/` (shadcn, style radix-nova). This page says how to use them. UI text is English.
 
 ## Tokens
-- **Colour:** semantic variables only (`bg-popover`, `text-muted-foreground`, `bg-primary`…), never hex in components. Light and dark are both defined in `:root` and `.dark`. Primary is Excalidraw violet (`#6965db`, `#a8a5ff` in dark).
-- **Radius:** `--radius` (0.5rem); use `rounded-lg` for controls and cards, `rounded-full` for avatars and dots.
-- **Elevation:** two levels, copied from Excalidraw. `shadow-island` for anything floating on the canvas or a popover; `shadow-modal` for dialogs. Nothing else casts a shadow.
+- **Colour:** semantic variables only (`bg-popover`, `text-muted-foreground`, `bg-primary`…), never hex in components. Light and dark are both defined in `:root` and `.dark`. Palette is neutral zinc (shadcn style): primary is near-black in light and near-white in dark. No brand colour yet; only the canvas selection frame stays violet (drawn by Excalidraw).
+- **Radius:** `--radius` (0.625rem); use `rounded-lg` for controls and cards, `rounded-full` for avatars and dots.
+- **Elevation:** a 1 px border ring plus a faint drop, not blurred shadows. `shadow-island` for anything floating on the canvas or a popover; `shadow-modal` for dialogs. Nothing else casts a shadow.
+- **Excalidraw's own UI** (toolbar, menu, properties panel) is themed by the block `body .excalidraw` in `src/index.css`, which maps its variables to our tokens. Change a token and both follow. Active states use a neutral tint (`--color-surface-primary-container`).
 - **Type:** Geist Variable (has Vietnamese). `font-hand` (Excalifont) only for the app name and empty-state titles. Canvas overlays set `font-sans` because they sit inside Excalidraw's own font scope.
 
 ## Components
