@@ -21,7 +21,7 @@ type Scene = { elements: El[]; appState?: Record<string, unknown>; files?: never
 
 declare global {
   interface Window {
-    renderScene: (scene: Scene, format: "png" | "svg") => Promise<string>
+    renderScene: (scene: Scene, format: "png" | "svg", scale?: number) => Promise<string>
     revealStart: (scene: Scene) => Promise<number>
     revealFrame: (k: number) => Promise<string>
   }
@@ -57,9 +57,10 @@ async function svgOf(o: ReturnType<typeof options>) {
   return svg
 }
 
-window.renderScene = async (scene, format) => {
+window.renderScene = async (scene, format, scale) => {
   await document.fonts.ready
   const o = options(scene)
+  if (scale) o.appState.exportScale = scale
   if (format === "svg") return (await svgOf(o)).outerHTML
   return base64(await exportToBlob({ ...o, mimeType: "image/png" }))
 }

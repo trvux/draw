@@ -25,6 +25,7 @@ const Editor = lazy(() => import("@/components/editor"))
 export function App() {
   const [tree, setTree] = useState<Node[]>([])
   const [view, setView] = useState<View>(() => parseHash(location.hash))
+  const [sidebarOpen, setSidebarOpen] = useState(() => !document.cookie.includes("sidebar_state=false"))
   const [naming, setNaming] = useState<NameRequest | null>(null)
   const [trashOpen, setTrashOpen] = useState(false)
   const [membersOpen, setMembersOpen] = useState(false)
@@ -158,6 +159,8 @@ export function App() {
   }
 
   const back = async (path: string) => {
+    // Quay ra là để chọn bản vẽ khác: cho thấy thanh bên luôn, đỡ một cú bấm mở nó.
+    setSidebarOpen(true)
     await saver.flush()
     await refresh()
     const folder = parentOf(path)
@@ -178,7 +181,7 @@ export function App() {
 
   return (
     <TooltipProvider>
-      <SidebarProvider defaultOpen={!document.cookie.includes("sidebar_state=false")}>
+      <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
         {view.type === "drawing" ? (
           <main className="relative h-dvh w-full min-w-0">
             <div key={view.path} className="absolute inset-0 animate-in fade-in duration-300">

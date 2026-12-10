@@ -256,12 +256,13 @@ function Editor({
         </MainMenu>
       </Excalidraw>
       {/* Quay lại và tên nằm góc trái, ngay dưới nút menu: cùng phía với thanh bên, khỏi kéo chuột sang phải.
+          z-3 nằm dưới lớp giao diện của Excalidraw (z-4): menu mở ra thì phủ lên đây, không bị đảo này che mục đầu.
           Điện thoại: hàng công cụ trên kín bề ngang nên đảo xuống thấp hơn một chút. */}
       <EditorBar
         path={path}
         onBack={onBack}
         onRename={onRename}
-        className="absolute! top-[calc(3.75rem+env(safe-area-inset-top))] left-[calc(0.75rem+env(safe-area-inset-left))] z-5 max-w-[calc(100%-5.5rem)] group-has-[.excalidraw--mobile]/editor:top-[calc(4.5rem+env(safe-area-inset-top))]"
+        className="absolute! top-[calc(3.75rem+env(safe-area-inset-top))] left-[calc(0.75rem+env(safe-area-inset-left))] z-3 max-w-[calc(100%-5.5rem)] group-has-[.excalidraw--mobile]/editor:top-[calc(4.5rem+env(safe-area-inset-top))]"
       >
         {/* Điện thoại: menu, undo, redo thay thanh đáy của Excalidraw. */}
         <div className="hidden group-has-[.excalidraw--mobile]/editor:contents">
