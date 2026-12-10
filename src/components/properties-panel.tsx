@@ -27,6 +27,9 @@ type Values = {
   rough: number
   round: boolean
   opacity: number
+  family: number
+  size: number
+  align: string
   kinds: Set<string>
 }
 
@@ -37,6 +40,7 @@ function read(api: Api): Values | null {
   const tool = app.activeTool.type
   if (chosen.length === 0 && !SHAPES.includes(tool)) return null
   const first = chosen[0]
+  const text = chosen.find((e) => e.type === "text") as (El & { fontFamily: number; fontSize: number; textAlign: string }) | undefined
   return {
     stroke: first?.strokeColor ?? app.currentItemStrokeColor,
     background: first?.backgroundColor ?? app.currentItemBackgroundColor,
@@ -46,6 +50,9 @@ function read(api: Api): Values | null {
     rough: first?.roughness ?? app.currentItemRoughness,
     round: first ? first.roundness !== null : app.currentItemRoundness === "round",
     opacity: first?.opacity ?? app.currentItemOpacity,
+    family: text?.fontFamily ?? app.currentItemFontFamily,
+    size: text?.fontSize ?? app.currentItemFontSize,
+    align: text?.textAlign ?? app.currentItemTextAlign,
     kinds: new Set(chosen.length ? chosen.map((e) => e.type) : [tool]),
   }
 }
@@ -62,6 +69,29 @@ function change(api: Api, props: Record<string, unknown>, next: Record<string, u
     appState: next as never,
     captureUpdate: CaptureUpdateAction.IMMEDIATELY,
   })
+}
+
+const FAMILY: Record<number, string> = { 1: "Virgil", 2: "Helvetica", 3: "Cascadia", 5: "Excalifont", 6: "Nunito", 8: "Comic Shanns" }
+
+/** Đổi chữ: phải đo lại khung chữ (updateScene không tự đo), nên tải font rồi đo bằng canvas. */
+async function retext(api: Api, props: { fontFamily?: number; fontSize?: number; textAlign?: string }, next: Record<string, unknown>) {
+  const selected = api.getAppState().selectedElementIds
+  const measure = document.createElement("canvas").getContext("2d")!
+  const elements = [...api.getSceneElementsIncludingDeleted()]
+  for (let i = 0; i < elements.length; i++) {
+    const e = elements[i] as El & { type: string; text?: string; fontSize?: number; fontFamily?: number; lineHeight?: number; containerId?: string | null }
+    if (!selected[e.id] || e.type !== "text") continue
+    const size = props.fontSize ?? e.fontSize ?? 20
+    const family = props.fontFamily ?? e.fontFamily ?? 5
+    const font = `${size}px ${FAMILY[family] ?? "Excalifont"}`
+    await document.fonts.load(font).catch(() => [])
+    measure.font = font
+    const lines = (e.text ?? "").split("\n")
+    const width = e.containerId ? e.width : Math.max(...lines.map((l) => measure.measureText(l).width))
+    const height = lines.length * size * (e.lineHeight ?? 1.25)
+    elements[i] = { ...e, ...props, width, height, version: e.version + 1, versionNonce: Math.floor(Math.random() * 2 ** 31), updated: Date.now() } as El
+  }
+  api.updateScene({ elements, appState: next as never, captureUpdate: CaptureUpdateAction.IMMEDIATELY })
 }
 
 function reorder(api: Api, move: "back" | "backward" | "forward" | "front") {
@@ -132,6 +162,44 @@ export function PropertiesPanel({ api }: { api: Api | null }) {
             onPick={(v) => change(api, { fillStyle: v }, { currentItemFillStyle: v })}
           />
         </Row>
+      )}
+      {kinds.has("text") && (
+        <>
+          <Row label="Font">
+            <Choices
+              value={String(values.family)}
+              options={[
+                ["5", "Hand"],
+                ["6", "Normal"],
+                ["8", "Code"],
+              ]}
+              onPick={(v) => void retext(api, { fontFamily: Number(v) }, { currentItemFontFamily: Number(v) })}
+            />
+          </Row>
+          <Row label="Size">
+            <Choices
+              value={String(values.size)}
+              options={[
+                ["16", "S"],
+                ["20", "M"],
+                ["28", "L"],
+                ["36", "XL"],
+              ]}
+              onPick={(v) => void retext(api, { fontSize: Number(v) }, { currentItemFontSize: Number(v) })}
+            />
+          </Row>
+          <Row label="Align">
+            <Choices
+              value={values.align}
+              options={[
+                ["left", "Left"],
+                ["center", "Center"],
+                ["right", "Right"],
+              ]}
+              onPick={(v) => void retext(api, { textAlign: v }, { currentItemTextAlign: v })}
+            />
+          </Row>
+        </>
       )}
       {!text && (
         <>
