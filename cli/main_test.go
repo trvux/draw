@@ -91,3 +91,26 @@ func TestDown(t *testing.T) {
 		t.Fatal("an unknown format must fail")
 	}
 }
+
+func TestX(t *testing.T) {
+	var asked string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = r.URL.Path + "?" + r.URL.RawQuery
+		io.WriteString(w, "MP4")
+	}))
+	defer server.Close()
+	t.Setenv("DRAW_URL", server.URL)
+	t.Setenv("DRAW_TOKEN", "x")
+	t.Chdir(t.TempDir())
+
+	var out strings.Builder
+	if err := run([]string{"x", "sys/design", "--step", "1.5"}, strings.NewReader(""), &out); err != nil {
+		t.Fatal(err)
+	}
+	if asked != "/api/video?step=1.5&path=sys%2Fdesign" {
+		t.Fatalf("asked %q", asked)
+	}
+	if got, err := os.ReadFile("design.mp4"); err != nil || string(got) != "MP4" {
+		t.Fatalf("file %q %v", got, err)
+	}
+}

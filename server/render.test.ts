@@ -6,7 +6,7 @@ const dist = join(import.meta.dir, "../dist")
 const chrome = process.env.CHROME_PATH
 
 test("without Chromium it says so instead of hanging", async () => {
-  await expect(createRenderer("http://x/render.html", undefined)(null, "png")).rejects.toThrow("not set up")
+  await expect(createRenderer("http://x/render.html", undefined).image(null, "png")).rejects.toThrow("not set up")
 })
 
 // Cần Chromium và `bun run build` (trang render nằm trong dist); không có thì bỏ qua.
@@ -31,8 +31,8 @@ const scene = {
 
 real("renders PNG and SVG from one warm page", async () => {
   const render = createRenderer(`http://127.0.0.1:${site.port}/render.html`, chrome)
-  const png = (await render(scene, "png")) as Blob
+  const png = (await render.image(scene, "png")) as Blob
   expect([...new Uint8Array(await png.arrayBuffer()).slice(1, 4)]).toEqual([0x50, 0x4e, 0x47])
-  expect(await render(scene, "svg")).toContain("<svg")
-  expect(await render(scene, "png")).toBeInstanceOf(Blob)
+  expect(await render.image(scene, "svg")).toContain("<svg")
+  expect(await render.image(scene, "png")).toBeInstanceOf(Blob)
 }, 60_000)

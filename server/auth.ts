@@ -6,6 +6,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { createHandler } from "./api"
 import { serveMcp } from "./mcp"
 import { createRenderer, type Format } from "./render"
+import { encode } from "./video"
 import { createOAuth, publicUrl } from "./oauth"
 import type { Member, Token } from "./types"
 
@@ -23,6 +24,8 @@ export type Config = {
   internalUrl?: string
   /** Đường dẫn Chromium; không có thì /api/render báo chưa cài. */
   chrome?: string
+  /** Đường dẫn ffmpeg; không có thì /api/video báo chưa cài. */
+  ffmpeg?: string
   verifyHuman?: (token: string, ip: string) => Promise<boolean>
 }
 
@@ -38,7 +41,7 @@ const LOCK_MS = 15 * 60_000
 const NAME = /^[a-z0-9][a-z0-9_-]{1,19}$/
 
 // Token cho CLI chỉ đụng được bản vẽ, không quản lý thành viên hay tạo token mới.
-const TOKEN_PATHS = new Set(["/api/tree", "/api/entry", "/api/file", "/api/render"])
+const TOKEN_PATHS = new Set(["/api/tree", "/api/entry", "/api/file", "/api/render", "/api/video"])
 const digest = (token: string) => createHash("sha256").update(token).digest("hex")
 
 const fail = (status: number, error: string) => Response.json({ error }, { status })
@@ -293,13 +296,26 @@ export async function createApp(data: string, config: Config) {
 
     const handle = await store(user.name)
 
+    if (url.pathname === "/api/video" && req.method === "GET") {
+      const step = Number(url.searchParams.get("step") ?? 0.8)
+      if (!(step >= 0.2 && step <= 10)) return fail(400, "step must be between 0.2 and 10 seconds")
+      const file = await handle(new Request(new URL(`/api/file${url.search}`, url)))
+      if (!file.ok) return file
+      try {
+        const video = await encode(await render.frames(await file.json()), step, config.ffmpeg)
+        return new Response(video, { headers: { "content-type": "video/mp4" } })
+      } catch (e) {
+        return fail(503, (e as Error).message)
+      }
+    }
+
     if (url.pathname === "/api/render" && req.method === "GET") {
       const format = url.searchParams.get("format") ?? "png"
       if (format !== "png" && format !== "svg") return fail(400, "format must be png or svg")
       const file = await handle(new Request(new URL(`/api/file${url.search}`, url)))
       if (!file.ok) return file
       try {
-        const out = await render(await file.json(), format as Format)
+        const out = await render.image(await file.json(), format as Format)
         return new Response(out, { headers: { "content-type": format === "png" ? "image/png" : "image/svg+xml" } })
       } catch (e) {
         return fail(503, (e as Error).message)

@@ -23,6 +23,8 @@ draw pen <folder/name> [--at x,y|image]
                                    add pen strokes, text, boxes, arrows from stdin (see below)
 draw img <folder/name> <file> [--at x,y|image] [--width N]
                                    put a PNG/JPEG/GIF on the canvas, then annotate it with pen --at image
+draw x <folder/name> [-o file] [--step seconds]
+                                   make an mp4 that reveals the drawing step by step (0.8 s per step)
 draw login                         save the API token read from stdin
 
   web "Web app" -> api -> db "Postgres" : SQL
@@ -147,7 +149,7 @@ func run(args []string, in io.Reader, out io.Writer) error {
 		switch a := args[i]; a {
 		case "--force":
 			force = true
-		case "--format", "-o", "--at", "--width":
+		case "--format", "-o", "--at", "--width", "--step":
 			if i+1 == len(args) {
 				return fmt.Errorf("%s needs a value", a)
 			}
@@ -221,6 +223,22 @@ func run(args []string, in io.Reader, out io.Writer) error {
 			w, h, err := d.addImage(rest[2], o, num(opt["--width"]))
 			return fmt.Sprintf("image at %.0f,%.0f size %.0fx%.0f", o[0], o[1], w, h), err
 		})
+
+	case command == "x" && len(rest) == 2:
+		step := "0.8"
+		if v := opt["--step"]; v != "" {
+			step = v
+		}
+		c, err := newClient()
+		if err != nil {
+			return err
+		}
+		web.Timeout = 3 * time.Minute // encoding a video takes seconds, not milliseconds
+		data, err := c.call("GET", "/api/video?step="+url.QueryEscape(step)+"&path="+url.QueryEscape(path), nil)
+		if err != nil {
+			return err
+		}
+		return saveTo(out, data, opt["-o"], filepath.Base(path)+".mp4")
 
 	case command == "get" && len(rest) <= 2:
 		c, err := newClient()
@@ -329,12 +347,17 @@ func down(out io.Writer, path, format, output string) error {
 	if err != nil {
 		return err
 	}
+	return saveTo(out, data, output, filepath.Base(path)+"."+ext)
+}
+
+// saveTo writes data to the file named by -o (or the default name) and prints where; "-" prints the data itself.
+func saveTo(out io.Writer, data []byte, output, fallback string) error {
 	if output == "-" {
-		_, err = out.Write(data)
+		_, err := out.Write(data)
 		return err
 	}
 	if output == "" {
-		output = filepath.Base(path) + "." + ext
+		output = fallback
 	}
 	if err := os.WriteFile(output, data, 0o644); err != nil {
 		return err

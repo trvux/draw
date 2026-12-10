@@ -7,6 +7,7 @@ const port = Number(process.env.PORT ?? 3000)
 const api = await createApp(data, {
   bin: process.env.DRAW_BIN || Bun.which("draw") || undefined,
   internalUrl: `http://127.0.0.1:${port}`,
+  ffmpeg: process.env.FFMPEG_PATH || Bun.which("ffmpeg") || undefined,
   chrome: process.env.CHROME_PATH || Bun.which("chromium") || undefined,
   passwordHash: process.env.PASSWORD_HASH || undefined,
   turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || undefined,
