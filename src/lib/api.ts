@@ -28,6 +28,7 @@ export const api = {
   signup: (name: string, password: string, turnstile: string): Promise<Member> =>
     send("POST", "/api/signup", { name, password, turnstile }),
   logout: () => send("POST", "/api/logout", {}),
+  createToken: (): Promise<{ token: string }> => send("POST", "/api/token", {}),
   members: (): Promise<Member[]> => request("GET", "/api/members"),
   removeMember: (name: string) => request("DELETE", `/api/members?name=${q(name)}`),
   tree: (): Promise<Node[]> => request("GET", "/api/tree"),

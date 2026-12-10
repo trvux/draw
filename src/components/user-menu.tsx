@@ -1,7 +1,9 @@
-import { ChevronsUpDownIcon, LogOutIcon, MonitorIcon, MoonIcon, SunIcon, UsersIcon } from "lucide-react"
+import { ChevronsUpDownIcon, KeyRoundIcon, LogOutIcon, MonitorIcon, MoonIcon, SunIcon, UsersIcon } from "lucide-react"
+import { useState } from "react"
 import { toast } from "sonner"
 
 import { useTheme } from "@/components/theme-provider"
+import { TokenDialog } from "@/components/token-dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,6 +29,7 @@ export function UserMenu({ onOpenMembers }: { onOpenMembers: () => void }) {
   const user = useUser()
   const { theme, setTheme } = useTheme()
   const { isMobile } = useSidebar()
+  const [tokenOpen, setTokenOpen] = useState(false)
 
   const signOut = () =>
     api.logout().then(
@@ -35,38 +38,45 @@ export function UserMenu({ onOpenMembers }: { onOpenMembers: () => void }) {
     )
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <SidebarMenuButton className="px-1.5" aria-label={`Account: ${user.name}`}>
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-medium text-primary-foreground uppercase">
-            {user.name[0]}
-          </span>
-          <span className="min-w-0 flex-1 truncate font-medium">{user.name}</span>
-          <ChevronsUpDownIcon className="text-muted-foreground" />
-        </SidebarMenuButton>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side={isMobile ? "top" : "right"} align="end" sideOffset={8} className="w-56">
-        <DropdownMenuLabel>Theme</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as typeof theme)}>
-          {THEMES.map(({ value, label, Icon }) => (
-            <DropdownMenuRadioItem key={value} value={value} onSelect={(e) => e.preventDefault()}>
-              <Icon />
-              {label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        {user.admin && (
-          <DropdownMenuItem onSelect={onOpenMembers}>
-            <UsersIcon />
-            Members
+    <>
+      <TokenDialog open={tokenOpen} onClose={() => setTokenOpen(false)} />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <SidebarMenuButton className="px-1.5" aria-label={`Account: ${user.name}`}>
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-medium text-primary-foreground uppercase">
+              {user.name[0]}
+            </span>
+            <span className="min-w-0 flex-1 truncate font-medium">{user.name}</span>
+            <ChevronsUpDownIcon className="text-muted-foreground" />
+          </SidebarMenuButton>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side={isMobile ? "top" : "right"} align="end" sideOffset={8} className="w-56">
+          <DropdownMenuLabel>Theme</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as typeof theme)}>
+            {THEMES.map(({ value, label, Icon }) => (
+              <DropdownMenuRadioItem key={value} value={value} onSelect={(e) => e.preventDefault()}>
+                <Icon />
+                {label}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          {user.admin && (
+            <DropdownMenuItem onSelect={onOpenMembers}>
+              <UsersIcon />
+              Members
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={() => setTokenOpen(true)}>
+            <KeyRoundIcon />
+            API token
           </DropdownMenuItem>
-        )}
-        <DropdownMenuItem onSelect={() => void signOut()}>
-          <LogOutIcon />
-          Sign out
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <DropdownMenuItem onSelect={() => void signOut()}>
+            <LogOutIcon />
+            Sign out
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
   )
 }
