@@ -54,6 +54,13 @@ func TestPenFill(t *testing.T) {
 	}
 }
 
+func TestPenTransparent(t *testing.T) {
+	shapes, err := ParsePen("transparent w1 M0 0 L9 9")
+	if err != nil || shapes[0].color != "transparent" {
+		t.Fatalf("%+v %v", shapes, err)
+	}
+}
+
 func TestPenUse(t *testing.T) {
 	shapes, err := ParsePen("use story/mona 180,440\nbox 0,0 5,5")
 	if err != nil || shapes[0].kind != "use" || shapes[0].text != "story/mona" || shapes[0].points[0] != [2]float64{180, 440} {

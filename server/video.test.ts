@@ -27,3 +27,13 @@ test("between moves x and y in a straight line and keeps the nearer scene's look
   expect(between(a, { elements: [b.elements[0]!] }, 0.5)).toBeUndefined() // different structure: cut
   expect(between(a, { elements: [b.elements[1]!, b.elements[0]!] }, 0.5)).toBeUndefined() // different order
 })
+
+test("between also morphs strokes with the same number of points, so a web stays on its anchor", () => {
+  // web from the hand to a fixed anchor at (100, 0): the hand moves from (0, 100) to (60, 100)
+  const web = (x: number) => ({ elements: [{ type: "freedraw", x, y: 100, width: 100 - x, height: 100, points: [[0, 0], [100 - x, -100]] }] })
+  const mid = between(web(0), web(60), 0.5)!.elements![0]!
+  expect([mid.x, (mid.points as number[][])[1]![0]! + (mid.x as number)]).toEqual([30, 100]) // end stays at the anchor
+  expect(mid.width).toBe(70)
+  const three = { elements: [{ type: "freedraw", x: 0, y: 0, points: [[0, 0], [1, 1], [2, 2]] }] }
+  expect(between(web(0), three, 0.25)!.elements![0]!.points).toHaveLength(2) // different point counts: only x, y move
+})

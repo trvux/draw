@@ -74,6 +74,8 @@ func parseLine(line string) (shape, error) {
 	var rest []string
 	for _, f := range strings.Fields(line) {
 		switch {
+		case f == "transparent":
+			s.color = f // invisible stroke: pins a figure's bounding box so poses line up
 		case colour.MatchString(f):
 			s.color = expand(f)
 		case len(f) > 1 && f[0] == 'f' && colour.MatchString(f[1:]) && (s.kind == "stroke" || s.kind == "box"):

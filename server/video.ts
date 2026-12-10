@@ -11,7 +11,7 @@ type Scene = { elements?: El[] }
 
 /**
  * Khung trung gian giữa hai cảnh cùng cấu trúc (cùng số phần tử, cùng loại theo thứ tự):
- * x, y chạy tuyến tính; màu và chữ theo cảnh gần hơn. Khác cấu trúc thì trả undefined (cắt thẳng).
+ * x, y (và các điểm của nét có cùng số điểm) chạy tuyến tính; màu và chữ theo cảnh gần hơn. Khác cấu trúc thì trả undefined (cắt thẳng).
  */
 export function between(a: Scene, b: Scene, t: number): Scene | undefined {
   const live = (s: Scene) => (s.elements ?? []).filter((e) => !e.isDeleted)
@@ -20,7 +20,22 @@ export function between(a: Scene, b: Scene, t: number): Scene | undefined {
   if (ea.length !== eb.length || ea.some((e, i) => e.type !== eb[i]!.type)) return undefined
   const near = t < 0.5 ? ea : eb
   const mix = (p: unknown, q: unknown) => Number(p) + (Number(q) - Number(p)) * t
-  return { ...b, elements: near.map((e, i) => ({ ...e, x: mix(ea[i]!.x, eb[i]!.x), y: mix(ea[i]!.y, eb[i]!.y) })) }
+  // Nét có cùng số điểm thì các điểm cũng chạy: dây tơ vẫn dính vào một chỗ cố định, tay chân đổi dáng.
+  const pts = (e: El) => (Array.isArray(e.points) ? (e.points as number[][]) : undefined)
+  return {
+    ...b,
+    elements: near.map((e, i) => {
+      const pa = pts(ea[i]!)
+      const pb = pts(eb[i]!)
+      const moved: El = { ...e, x: mix(ea[i]!.x, eb[i]!.x), y: mix(ea[i]!.y, eb[i]!.y) }
+      if (pa && pb && pa.length === pb.length) {
+        moved.points = pa.map((p, k) => [mix(p[0], pb[k]![0]), mix(p[1], pb[k]![1])])
+        moved.width = mix(ea[i]!.width, eb[i]!.width)
+        moved.height = mix(ea[i]!.height, eb[i]!.height)
+      }
+      return moved
+    }),
+  }
 }
 
 export async function encode(frames: Blob[], step: number, ffmpeg: string | undefined): Promise<Blob> {

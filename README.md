@@ -56,6 +56,7 @@ draw get work/auth   # read one back as text, including hand edits
 draw down work/auth  # save work/auth as auth.png (--format svg|excalidraw, -o file, -o - for stdout)
 draw video a b c            # several drawings become scenes, one per drawing
 draw video a b c --tween 14  # + 14 moving frames between scenes of the same structure (smooth motion)
+# tween also morphs strokes with the same number of points (a web pivots on its anchor, limbs change pose)
 # in pen: "use folder/name x,y" stamps another drawing (draw a figure once, reuse it)
 draw pen b --base a          # a new drawing that starts as a copy of a (shared background)
 draw video work/auth # make auth.mp4 that reveals the drawing step by step (--step 0.8, -o file)
