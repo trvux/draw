@@ -1,6 +1,6 @@
-import type { Node, Trashed } from "../../server/types"
+import type { Member, Node, Session, Trashed } from "../../server/types"
 
-export type { Node, Trashed }
+export type { Member, Node, Session, Trashed }
 
 async function request(method: string, url: string, body?: string) {
   const res = await fetch(url, {
@@ -10,6 +10,8 @@ async function request(method: string, url: string, body?: string) {
   })
   if (!res.ok) {
     const data = await res.json().catch(() => null)
+    // Phiên hết hạn giữa chừng: tải lại để về trang đăng nhập.
+    if (data?.error === "Sign in required") location.reload()
     throw new Error(data?.error ?? `Error ${res.status}`)
   }
   return res.json()
@@ -20,6 +22,14 @@ const send = (method: string, url: string, body: unknown) =>
   request(method, url, JSON.stringify(body))
 
 export const api = {
+  session: (): Promise<Session> => request("GET", "/api/session"),
+  login: (name: string, password: string, turnstile: string): Promise<Member> =>
+    send("POST", "/api/login", { name, password, turnstile }),
+  signup: (name: string, password: string, turnstile: string): Promise<Member> =>
+    send("POST", "/api/signup", { name, password, turnstile }),
+  logout: () => send("POST", "/api/logout", {}),
+  members: (): Promise<Member[]> => request("GET", "/api/members"),
+  removeMember: (name: string) => request("DELETE", `/api/members?name=${q(name)}`),
   tree: (): Promise<Node[]> => request("GET", "/api/tree"),
   create: (path: string, dir: boolean) => send("POST", "/api/entry", { path, dir }),
   move: (from: string, to: string) => send("PATCH", "/api/entry", { from, to }),

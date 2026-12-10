@@ -1,0 +1,233 @@
+// Đăng nhập, đăng ký, và chia kho: mỗi người một thư mục data/users/<tên>.
+import { mkdir, readdir, rename, stat } from "node:fs/promises"
+import { join } from "node:path"
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
+
+import { createHandler } from "./api"
+import type { Member } from "./types"
+
+type User = { name: string; admin: boolean; hash?: string }
+
+export type Config = {
+  /** Mật khẩu của admin (bcrypt), đặt bằng deploy/set-password. */
+  passwordHash?: string
+  turnstileSiteKey?: string
+  turnstileSecretKey?: string
+  adminName?: string
+  verifyHuman?: (token: string, ip: string) => Promise<boolean>
+}
+
+const DAY = 86_400_000
+const SESSION_DAYS = 30
+// Ai cũng đăng ký được, nên chặn việc tạo hàng loạt và làm đầy ổ đĩa.
+const SIGNUPS_PER_IP = 3
+const MAX_USERS = 20
+const QUOTA = 200 * 1024 * 1024
+const TRIES = 5
+const LOCK_MS = 15 * 60_000
+const NAME = /^[a-z0-9][a-z0-9_-]{1,19}$/
+
+const fail = (status: number, error: string) => Response.json({ error }, { status })
+
+async function readJson<T>(path: string, fallback: T): Promise<T> {
+  const file = Bun.file(path)
+  return (await file.exists()) ? ((await file.json()) as T) : fallback
+}
+
+async function writeJson(path: string, value: unknown) {
+  const tmp = `${path}.${crypto.randomUUID()}.tmp`
+  await Bun.write(tmp, JSON.stringify(value), { mode: 0o600 })
+  await rename(tmp, path)
+}
+
+async function sizeOf(dir: string): Promise<number> {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true }).catch(() => [])
+  const sizes = await Promise.all(
+    entries.filter((e) => e.isFile()).map((e) => stat(join(e.parentPath, e.name)).then((i) => i.size, () => 0))
+  )
+  return sizes.reduce((a, b) => a + b, 0)
+}
+
+/** Bản cũ chỉ có một người, bản vẽ nằm thẳng trong data/: chuyển hết vào kho của admin. */
+async function migrate(data: string, admin: string) {
+  const old = (await readdir(data)).filter((n) => n === ".trash" || !n.startsWith("."))
+  const staging = join(data, ".migrate")
+  await mkdir(staging, { recursive: true })
+  for (const name of old) await rename(join(data, name), join(staging, name))
+  await mkdir(join(data, "users"), { recursive: true })
+  await rename(staging, join(data, "users", admin))
+}
+
+export async function createApp(data: string, config: Config) {
+  const usersPath = join(data, ".users.json")
+  const secretPath = join(data, ".secret")
+  await mkdir(data, { recursive: true })
+
+  let users = await readJson<User[]>(usersPath, [])
+  if (users.length === 0 && config.passwordHash) {
+    const admin = config.adminName ?? "vux"
+    await migrate(data, admin)
+    users = [{ name: admin, admin: true }]
+    await writeJson(usersPath, users)
+  }
+  if (!(await Bun.file(secretPath).exists()))
+    await Bun.write(secretPath, randomBytes(32).toString("hex"), { mode: 0o600 })
+  const secret = await Bun.file(secretPath).text()
+
+  const hashOf = (user: User) => (user.admin ? config.passwordHash : user.hash) ?? ""
+  // Chữ ký gồm cả mật khẩu đã mã hoá: đổi mật khẩu hay xoá người là phiên cũ hết hiệu lực.
+  const sign = (user: User, expires: number) =>
+    createHmac("sha256", secret).update(`${user.name}.${expires}.${hashOf(user)}`).digest("base64url")
+
+  function sessionUser(req: Request): User | undefined {
+    const value = /(?:^|; )session=([^;]+)/.exec(req.headers.get("cookie") ?? "")?.[1]
+    const [name, expires, mac] = value?.split(".") ?? []
+    const user = users.find((u) => u.name === name)
+    if (!user || !mac || !(Number(expires) > Date.now())) return
+    const expected = Buffer.from(sign(user, Number(expires)))
+    const given = Buffer.from(mac)
+    if (given.length === expected.length && timingSafeEqual(given, expected)) return user
+  }
+
+  const cookie = (req: Request, value: string, maxAge: number) =>
+    `session=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}` +
+    (req.headers.get("x-forwarded-proto") === "https" ? "; Secure" : "")
+
+  function signedIn(req: Request, user: User) {
+    const expires = Date.now() + SESSION_DAYS * DAY
+    const value = `${user.name}.${expires}.${sign(user, expires)}`
+    return Response.json(
+      { name: user.name, admin: user.admin },
+      { headers: { "set-cookie": cookie(req, value, (SESSION_DAYS * DAY) / 1000) } }
+    )
+  }
+
+  const verifyHuman =
+    config.verifyHuman ??
+    (async (token: string, ip: string) => {
+      if (!config.turnstileSecretKey) return true
+      const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+        method: "POST",
+        body: new URLSearchParams({ secret: config.turnstileSecretKey, response: token, remoteip: ip }),
+      })
+      return ((await res.json()) as { success: boolean }).success
+    })
+
+  // Không có Turnstile thì đóng đăng ký, kẻo bot tạo tài khoản thoải mái.
+  const signup = !!(config.verifyHuman || config.turnstileSecretKey) && !!config.passwordHash
+  const created = new Map<string, number[]>()
+
+  // Đếm lần thử theo IP, trong bộ nhớ là đủ cho một máy chủ.
+  const tries = new Map<string, { count: number; until: number }>()
+  function attempt(ip: string) {
+    const now = Date.now()
+    for (const [key, t] of tries) if (t.until < now) tries.delete(key)
+    const t = tries.get(ip) ?? { count: 0, until: now + LOCK_MS }
+    if (t.count >= TRIES) return false
+    tries.set(ip, { ...t, count: t.count + 1 })
+    return true
+  }
+
+  const dummy = await Bun.password.hash("not a real password", { algorithm: "bcrypt", cost: 10 })
+  const stores = new Map<string, ReturnType<typeof createHandler>>()
+  async function store(name: string) {
+    let handler = stores.get(name)
+    if (!handler) {
+      const root = join(data, "users", name)
+      await mkdir(root, { recursive: true })
+      stores.set(name, (handler = createHandler(root)))
+    }
+    return handler
+  }
+
+  async function route(req: Request, ip: string): Promise<Response> {
+    const url = new URL(req.url)
+    const me = sessionUser(req)
+    const body = async () => ((await req.json().catch(() => null)) ?? {}) as Record<string, string>
+
+    switch (`${req.method} ${url.pathname}`) {
+      case "GET /api/session":
+        return Response.json({
+          user: me ? { name: me.name, admin: me.admin } : null,
+          siteKey: config.turnstileSiteKey ?? null,
+          signup,
+        })
+
+      case "POST /api/login": {
+        const { name, password, turnstile } = await body()
+        if (!attempt(ip)) return fail(429, "Too many attempts. Try again in 15 minutes.")
+        if (!(await verifyHuman(turnstile ?? "", ip))) return fail(403, "Verification failed. Try again.")
+        const user = users.find((u) => u.name === String(name).trim().toLowerCase())
+        const hash = user && hashOf(user)
+        // Luôn so mật khẩu, kể cả khi sai tên, để không lộ tên nào có thật.
+        const ok = await Bun.password.verify(String(password ?? ""), hash || dummy).catch(() => false)
+        if (!user || !hash || !ok) return fail(401, "Wrong username or password")
+        tries.delete(ip)
+        return signedIn(req, user)
+      }
+
+      case "POST /api/logout":
+        return Response.json({}, { headers: { "set-cookie": cookie(req, "", 0) } })
+
+      case "POST /api/signup": {
+        const { name, password, turnstile } = await body()
+        if (!signup) return fail(403, "Sign-up is closed")
+        if (!(await verifyHuman(turnstile ?? "", ip))) return fail(403, "Verification failed. Try again.")
+        const clean = String(name ?? "").trim().toLowerCase()
+        if (!NAME.test(clean)) return fail(400, "Username: 2–20 letters, numbers, - or _")
+        if (String(password ?? "").length < 8) return fail(400, "Password needs at least 8 characters")
+        const hash = await Bun.password.hash(password)
+        // Kiểm sau khi chờ rồi thêm ngay, để hai yêu cầu cùng lúc không lọt qua.
+        const recent = (created.get(ip) ?? []).filter((t) => t > Date.now() - DAY)
+        if (recent.length >= SIGNUPS_PER_IP) return fail(429, "Too many new accounts. Try again tomorrow.")
+        if (users.some((u) => u.name === clean)) return fail(409, "That username is taken")
+        if (users.length >= MAX_USERS) return fail(403, "No more accounts can be created")
+        const user = { name: clean, admin: false, hash }
+        users = [...users, user]
+        created.set(ip, [...recent, Date.now()])
+        await writeJson(usersPath, users)
+        return signedIn(req, user)
+      }
+    }
+
+    if (!me) return fail(401, "Sign in required")
+
+    if (url.pathname === "/api/members") {
+      if (!me.admin) return fail(403, "Only the admin can manage members")
+      switch (`${req.method} ${url.pathname}`) {
+        case "GET /api/members":
+          return Response.json(users.map(({ name, admin }): Member => ({ name, admin })))
+        case "DELETE /api/members": {
+          const user = users.find((u) => u.name === url.searchParams.get("name"))
+          if (!user || user.admin) return fail(400, "Cannot remove this member")
+          users = users.filter((u) => u !== user)
+          stores.delete(user.name)
+          await writeJson(usersPath, users)
+          // Cất bản vẽ sang chỗ khác, để người sau trùng tên không thừa hưởng.
+          await mkdir(join(data, "removed"), { recursive: true })
+          await rename(join(data, "users", user.name), join(data, "removed", `${user.name}-${Date.now()}`)).catch(() => {})
+          return Response.json({})
+        }
+      }
+      return fail(404, "Not found")
+    }
+
+    const handle = await store(me.name)
+    const grows = req.method === "PUT" || req.method === "POST"
+    if (grows && !me.admin && (await sizeOf(join(data, "users", me.name))) > QUOTA)
+      return fail(507, "Your space is full. Empty the trash or delete drawings.")
+    return handle(req)
+  }
+
+  return async (req: Request, ip = "local"): Promise<Response> => {
+    // Chặn trang web khác gửi lệnh ghi bằng phiên đăng nhập của mình.
+    if (req.method !== "GET" && req.headers.get("sec-fetch-site") === "cross-site")
+      return fail(403, "Blocked")
+    try {
+      return await route(req, ip)
+    } catch (error) {
+      console.error(error)
+      return fail(500, "Server error")
+    }
+  }
+}

@@ -3,15 +3,14 @@ import {
   HouseIcon,
   FolderIcon,
   FolderPlusIcon,
-  MoonIcon,
   MoreHorizontalIcon,
   SearchIcon,
-  SunIcon,
   Trash2Icon,
 } from "lucide-react"
 import { useState } from "react"
 
 import { ItemMenu } from "@/components/item-menu"
+import { UserMenu } from "@/components/user-menu"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Kbd } from "@/components/ui/kbd"
 import {
@@ -90,18 +89,16 @@ export function AppSidebar({
   tree,
   view,
   actions,
-  dark,
-  onToggleTheme,
   onOpenTrash,
+  onOpenMembers,
   onSearch,
   searching,
 }: {
   tree: Node[]
   view: View
   actions: Actions
-  dark: boolean
-  onToggleTheme: () => void
   onOpenTrash: () => void
+  onOpenMembers: () => void
   onSearch: () => void
   searching: boolean
 }) {
@@ -171,11 +168,8 @@ export function AppSidebar({
               <span>Trash</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton onClick={onToggleTheme}>
-              {dark ? <SunIcon /> : <MoonIcon />}
-              <span>{dark ? "Light mode" : "Dark mode"}</span>
-            </SidebarMenuButton>
+          <SidebarMenuItem className="mt-1 border-t pt-2">
+            <UserMenu onOpenMembers={done(onOpenMembers)} />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
