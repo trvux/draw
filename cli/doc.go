@@ -145,6 +145,9 @@ func (d *doc) addShapes(shapes []shape, o [2]float64) {
 		if s.color != "" {
 			el["strokeColor"] = s.color
 		}
+		if s.fill != "" {
+			el["backgroundColor"], el["fillStyle"] = s.fill, "solid"
+		}
 		minX, minY, maxX, maxY := bounds(pts)
 		switch s.kind {
 		case "stroke":

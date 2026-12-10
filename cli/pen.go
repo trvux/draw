@@ -10,9 +10,9 @@ import (
 
 // A pen script is one drawing instruction per line:
 //
-//	#e03131 w3 M10 10 C20 0 40 0 50 10 Z    a freehand stroke (SVG path data; colour and width optional)
+//	#e03131 w3 f#ffd8a8 M10 10 C20 0 40 0 50 10 Z   a freehand stroke (SVG path data; colour, width and solid fill optional)
 //	text 40,200 "Hello" 24 #1971c2          text at x,y (size and colour optional)
-//	box 10,10 200,80 #2f9e44                a rectangle outline at x,y with width,height
+//	box 10,10 200,80 #2f9e44 f#d3f9d8       a rectangle at x,y with width,height (fill optional)
 //	arrow 10,10 120,60 #e03131              an arrow from x,y to x,y
 
 type shape struct {
@@ -21,6 +21,7 @@ type shape struct {
 	text   string
 	size   float64
 	color  string
+	fill   string
 	width  float64
 }
 
@@ -64,10 +65,11 @@ func parseLine(line string) (shape, error) {
 	for _, f := range strings.Fields(line) {
 		switch {
 		case colour.MatchString(f):
-			s.color = f
-			if len(f) == 4 {
-				s.color = "#" + strings.Repeat(string(f[1]), 2) + strings.Repeat(string(f[2]), 2) + strings.Repeat(string(f[3]), 2)
-			}
+			s.color = expand(f)
+		case len(f) > 1 && f[0] == 'f' && colour.MatchString(f[1:]) && (s.kind == "stroke" || s.kind == "box"):
+			s.fill = expand(f[1:])
+		case len(f) > 1 && f[0] == 'f' && colour.MatchString(f[1:]):
+			return s, fmt.Errorf("%s takes no fill: f#rrggbb is for strokes and boxes", s.kind)
 		case len(f) > 1 && f[0] == 'w' && s.kind == "stroke":
 			w, err := strconv.ParseFloat(f[1:], 64)
 			if err != nil {
@@ -107,6 +109,14 @@ func parseLine(line string) (shape, error) {
 		s.points = [][2]float64{{nums[0], nums[1]}, {nums[2], nums[3]}}
 	}
 	return s, nil
+}
+
+// expand turns #rgb into #rrggbb.
+func expand(c string) string {
+	if len(c) != 4 {
+		return c
+	}
+	return "#" + strings.Repeat(string(c[1]), 2) + strings.Repeat(string(c[2]), 2) + strings.Repeat(string(c[3]), 2)
 }
 
 func numbers(s string) []float64 {
