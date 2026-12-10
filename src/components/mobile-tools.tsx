@@ -21,10 +21,10 @@ import {
   ResponsiveMenuTrigger,
 } from "@/components/ui/responsive-menu"
 
-const HISTORY = { undo: "button-undo", redo: "button-redo" } as const
+export const HISTORY = { undo: "button-undo", redo: "button-redo" } as const
 
 /** Trạng thái bật/tắt của undo/redo, đọc từ nút gốc của Excalidraw (nó không đưa ra API). */
-function useHistory(root: RefObject<HTMLElement | null>) {
+export function useHistory(root: RefObject<HTMLElement | null>) {
   const [off, setOff] = useState({ undo: true, redo: true })
   useEffect(() => {
     const box = root.current
