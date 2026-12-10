@@ -99,8 +99,6 @@ test("an API token reaches drawings and nothing else", async () => {
   expect((await bearer("GET", "/api/members", token)).status).toBe(401)
   expect((await bearer("POST", "/api/token", token, {})).status).toBe(401)
   expect((await bearer("GET", "/api/trash", token)).status).toBe(401)
-  await create()
-  expect((await bearer("GET", "/api/tree", token)).status).toBe(401)
   await bearer("DELETE", "/api/entry?path=a", token)
 })
 

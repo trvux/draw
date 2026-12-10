@@ -4,9 +4,11 @@ import { join } from "node:path"
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 
 import { createHandler } from "./api"
-import type { Member } from "./types"
+import { serveMcp } from "./mcp"
+import type { Member, Token } from "./types"
 
-type User = { name: string; admin: boolean; hash?: string; token?: string }
+type StoredToken = Token & { hash: string }
+type User = { name: string; admin: boolean; hash?: string; tokens?: StoredToken[] }
 
 export type Config = {
   /** Mật khẩu của admin (bcrypt), đặt bằng deploy/set-password. */
@@ -14,6 +16,9 @@ export type Config = {
   turnstileSiteKey?: string
   turnstileSecretKey?: string
   adminName?: string
+  /** Binary `draw` cho MCP, và địa chỉ server nhìn từ chính nó. */
+  bin?: string
+  internalUrl?: string
   verifyHuman?: (token: string, ip: string) => Promise<boolean>
 }
 
@@ -24,6 +29,7 @@ const SIGNUPS_PER_IP = 3
 const MAX_USERS = 20
 const QUOTA = 200 * 1024 * 1024
 const TRIES = 5
+const MAX_TOKENS = 10
 const LOCK_MS = 15 * 60_000
 const NAME = /^[a-z0-9][a-z0-9_-]{1,19}$/
 
@@ -67,7 +73,11 @@ export async function createApp(data: string, config: Config) {
   const secretPath = join(data, ".secret")
   await mkdir(data, { recursive: true })
 
-  let users = await readJson<User[]>(usersPath, [])
+  let users = await readJson<(User & { token?: string })[]>(usersPath, [])
+  // Bản trước chỉ có một token mỗi người: đưa vào danh sách để token đang dùng vẫn chạy.
+  users = users.map(({ token, ...u }) =>
+    token ? { ...u, tokens: [{ id: crypto.randomUUID(), name: "CLI", created: Date.now(), hash: token }] } : u
+  )
   if (users.length === 0 && config.passwordHash) {
     const admin = config.adminName ?? "vux"
     await migrate(data, admin)
@@ -93,11 +103,12 @@ export async function createApp(data: string, config: Config) {
     if (given.length === expected.length && timingSafeEqual(given, expected)) return user
   }
 
+  const bearer = (req: Request) => /^Bearer (\S+)$/.exec(req.headers.get("authorization") ?? "")?.[1]
   function tokenUser(req: Request): User | undefined {
-    const token = /^Bearer (\S+)$/.exec(req.headers.get("authorization") ?? "")?.[1]
+    const token = bearer(req)
     if (!token) return
     const hashed = digest(token)
-    return users.find((u) => u.token === hashed)
+    return users.find((u) => u.tokens?.some((t) => t.hash === hashed))
   }
 
   const cookie = (req: Request, value: string, maxAge: number) =>
@@ -156,6 +167,14 @@ export async function createApp(data: string, config: Config) {
     const me = sessionUser(req)
     const body = async () => ((await req.json().catch(() => null)) ?? {}) as Record<string, string>
 
+    if (url.pathname === "/mcp") {
+      if (!tokenUser(req)) return new Response(null, { status: 401, headers: { "www-authenticate": "Bearer" } })
+      if (!config.bin || !config.internalUrl) return fail(503, "MCP is not set up on this server")
+      const proto = req.headers.get("x-forwarded-proto") ?? url.protocol.slice(0, -1)
+      const publicUrl = `${proto}://${req.headers.get("host") ?? url.host}`
+      return serveMcp(req, bearer(req)!, publicUrl, { bin: config.bin, internalUrl: config.internalUrl })
+    }
+
     switch (`${req.method} ${url.pathname}`) {
       case "GET /api/session":
         return Response.json({
@@ -204,12 +223,29 @@ export async function createApp(data: string, config: Config) {
     const user = me ?? (TOKEN_PATHS.has(url.pathname) ? tokenUser(req) : undefined)
     if (!user) return fail(401, "Sign in required")
 
-    // Mỗi người một token, chỉ hiện đúng một lần; tạo cái mới là cái cũ hết hiệu lực.
-    if (`${req.method} ${url.pathname}` === "POST /api/token") {
-      const token = `draw_${randomBytes(24).toString("base64url")}`
-      users = users.map((u) => (u.name === user.name ? { ...u, token: digest(token) } : u))
-      await writeJson(usersPath, users)
-      return Response.json({ token })
+    // Mỗi client một token để thu hồi riêng được. Chuỗi token chỉ hiện đúng một lần.
+    if (url.pathname === "/api/token") {
+      const tokens = users.find((u) => u.name === user.name)?.tokens ?? []
+      const save = async (next: StoredToken[]) => {
+        users = users.map((u) => (u.name === user.name ? { ...u, tokens: next } : u))
+        await writeJson(usersPath, users)
+      }
+      switch (req.method) {
+        case "GET":
+          return Response.json(tokens.map(({ id, name, created }): Token => ({ id, name, created })))
+        case "POST": {
+          const name = String((await body()).name ?? "").trim().slice(0, 40) || "token"
+          if (tokens.length >= MAX_TOKENS) return fail(400, `At most ${MAX_TOKENS} tokens. Remove one first.`)
+          const token = `draw_${randomBytes(24).toString("base64url")}`
+          const id = crypto.randomUUID()
+          await save([...tokens, { id, name, created: Date.now(), hash: digest(token) }])
+          return Response.json({ id, token })
+        }
+        case "DELETE":
+          await save(tokens.filter((t) => t.id !== url.searchParams.get("id")))
+          return Response.json({})
+      }
+      return fail(404, "Not found")
     }
 
     if (url.pathname === "/api/members") {

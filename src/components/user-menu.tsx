@@ -69,7 +69,7 @@ export function UserMenu({ onOpenMembers }: { onOpenMembers: () => void }) {
           )}
           <DropdownMenuItem onSelect={() => setTokenOpen(true)}>
             <KeyRoundIcon />
-            API token
+            Connect apps
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void signOut()}>
             <LogOutIcon />
