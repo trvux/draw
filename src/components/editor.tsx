@@ -1,4 +1,4 @@
-import { Excalidraw, serializeAsJSON } from "@excalidraw/excalidraw"
+import { Excalidraw, getSceneVersion, serializeAsJSON } from "@excalidraw/excalidraw"
 import "@excalidraw/excalidraw/index.css"
 import { useEffect, useRef, useState, type ComponentProps } from "react"
 import { toast } from "sonner"
@@ -15,6 +15,7 @@ export default function Editor({ path, dark }: { path: string; dark: boolean }) 
   const [data, setData] = useState<Props["initialData"]>()
   const latest = useRef<Change>(null)
   const saved = useRef("")
+  const seen = useRef("")
   const timer = useRef(0)
   const queue = useRef(Promise.resolve())
 
@@ -73,6 +74,11 @@ export default function Editor({ path, dark }: { path: string; dark: boolean }) 
       theme={dark ? "dark" : "light"}
       name={path.split("/").pop()}
       onChange={(...change) => {
+        // onChange bắn cả khi chỉ rê chuột hay cuộn: bỏ qua nếu nội dung không đổi.
+        const [elements, appState, files] = change
+        const version = `${getSceneVersion(elements)}:${Object.keys(files).length}:${appState.viewBackgroundColor}:${appState.gridModeEnabled}`
+        if (version === seen.current) return
+        seen.current = version
         latest.current = change
         clearTimeout(timer.current)
         timer.current = window.setTimeout(save, 800)
