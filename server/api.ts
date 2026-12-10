@@ -128,7 +128,15 @@ export function createHandler(root: string) {
       }
 
       case "PUT /api/file": {
-        const full = fileOf(query("path"))
+        const path = query("path")
+        const full = fileOf(path)
+        // ?new: tạo kèm nội dung trong một lần gọi, không bao giờ đè lên mục đã có.
+        if (url.searchParams.has("new")) {
+          await assertFree(path)
+          await mkdir(dirname(full), { recursive: true })
+          await writeFile(full, await req.text(), { flag: "wx" })
+          return {}
+        }
         if (!(await exists(full))) throw new HttpError(404, "The drawing was deleted or renamed")
         // Ghi ra file tạm rồi đổi tên để không bao giờ có file ghi dở.
         const tmp = join(dirname(full), `.${crypto.randomUUID()}.tmp`)
