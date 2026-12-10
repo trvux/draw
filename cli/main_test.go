@@ -152,3 +152,24 @@ func TestVideo(t *testing.T) {
 		t.Fatalf("scenes: %q", asked)
 	}
 }
+
+func TestRm(t *testing.T) {
+	var asked string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = r.Method + " " + r.URL.RequestURI()
+		io.WriteString(w, "{}")
+	}))
+	defer server.Close()
+	t.Setenv("DRAW_URL", server.URL)
+	t.Setenv("DRAW_TOKEN", "x")
+	var out strings.Builder
+	if err := run([]string{"rm", "_selftest/ball"}, strings.NewReader(""), &out); err != nil {
+		t.Fatal(err)
+	}
+	if asked != "DELETE /api/entry?path=_selftest%2Fball" || !strings.Contains(out.String(), "trash") {
+		t.Fatalf("asked %q, said %q", asked, out.String())
+	}
+	if err := run([]string{"rm"}, strings.NewReader(""), &out); err == nil {
+		t.Fatal("rm without a path must fail")
+	}
+}

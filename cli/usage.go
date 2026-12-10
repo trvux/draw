@@ -14,6 +14,7 @@ draw video <folder/name>... [-o file] [--step seconds] [--tween N] [--ease smoot
                                    --ease smooth curves the motion through the scenes (no stop at each), --fps 5-30
 draw anim [-o file] [--check]      physics animation from a script on stdin: layers, bodies (mass, friction,
                                    bounce), ropes, camera; --check only prints where things end up (see below)
+draw rm <folder/name>              move a drawing or folder to the trash (recoverable in the app)
 draw login                         save the API token read from stdin
 
   web "Web app" -> api -> db "Postgres" : SQL

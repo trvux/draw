@@ -173,6 +173,17 @@ func run(args []string, in io.Reader, out io.Writer) error {
 		}
 		return saveTo(out, data, opt["-o"], "anim.mp4")
 
+	case command == "rm" && len(rest) == 2:
+		c, err := newClient()
+		if err != nil {
+			return err
+		}
+		// The server moves it to the trash (recoverable from the app), it does not erase it.
+		if _, err := c.call("DELETE", "/api/entry?path="+url.QueryEscape(path), nil); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "%s moved to the trash (restore it from the app's trash)\n", path)
+		return nil
 	case command == "get" && len(rest) <= 2:
 		c, err := newClient()
 		if err != nil {
