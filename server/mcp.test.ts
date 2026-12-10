@@ -51,7 +51,7 @@ const text = (result: unknown) => (result as { content: { text: string }[] }).co
 
 test("a client draws a diagram and reads it back", async () => {
   const client = await connect((await create("claude")).token)
-  expect((await client.listTools()).tools.map((t) => t.name).sort()).toEqual(["get", "put"])
+  expect((await client.listTools()).tools.map((t) => t.name).sort()).toEqual(["get", "look", "pen", "put"])
   const diagram = 'web "Web app" -> api : HTTPS\n'
   const put = await client.callTool({ name: "put", arguments: { path: "work/sơ đồ", diagram } })
   expect(text(put)).toBe(`${base}/#work%2Fs%C6%A1%20%C4%91%E1%BB%93`)
@@ -72,11 +72,29 @@ test("a client draws a diagram and reads it back", async () => {
   await client.close()
 })
 
+test("a client draws freehand and gets told what is wrong", async () => {
+  const client = await connect((await create("pen")).token)
+  const drawn = await client.callTool({
+    name: "pen",
+    arguments: { path: "pets/cat", script: '#1e1e1e w3 M0 0 C10 -20 30 -20 40 0 Z\ntext 5,30 "meow"' },
+  })
+  expect(drawn.isError).toBeFalsy()
+  expect(text(drawn)).toContain(`${base}/#pets%2Fcat`)
+  const bad = await client.callTool({ name: "pen", arguments: { path: "pets/cat", script: "M0 0 A5 5 0 0 1 9 9" } })
+  expect(bad.isError).toBe(true)
+  expect(text(bad)).toContain("line 1: arcs")
+  // Looking needs Chromium; this server has none, and says so instead of failing silently.
+  const look = await client.callTool({ name: "look", arguments: { path: "pets/cat" } })
+  expect(look.isError).toBe(true)
+  expect(text(look)).toContain("not set up")
+  await client.close()
+})
+
 test("each client has its own token, revocable on its own", async () => {
   const [one, two] = [await create("one"), await create("two")]
   const list = async () =>
     (await (await fetch(base + "/api/token", { headers: { cookie } })).json()) as { id: string; name: string }[]
-  expect((await list()).map((t) => t.name)).toEqual(["claude", "one", "two"])
+  expect((await list()).map((t) => t.name)).toEqual(["claude", "pen", "one", "two"])
   expect(JSON.stringify(await list())).not.toContain(one.token)
   await fetch(`${base}/api/token?id=${one.id}`, { method: "DELETE", headers: { cookie } })
   const status = async (token: string) =>
