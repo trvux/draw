@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner"
 
 import { EditorBar } from "@/components/editor-bar"
+import { Minimap } from "@/components/minimap"
 import { MobileTools } from "@/components/mobile-tools"
 import { api, saver, saveState } from "@/lib/api"
 
@@ -265,6 +266,7 @@ function Editor({
           <MainMenu.Item onSelect={signOut} icon={<LogOutIcon />}>Sign out</MainMenu.Item>
         </MainMenu>
       </Excalidraw>
+      <Minimap editor={excalidraw} dark={dark} />
       {/* Quay lại và tên nằm ngay phải nút menu, trên cùng hàng: menu và bảng thuộc tính của Excalidraw mở xuống dưới nên không bị che.
           Màn hẹp thì tên co lại, còn mỗi nút quay lại. Điện thoại: hàng công cụ trên kín bề ngang nên đảo xuống dưới nút menu. */}
       <EditorBar
