@@ -8,6 +8,10 @@ const rules: [RegExp, string][] = [
   [/shadow-\[/, "arbitrary shadow: use shadow-island or shadow-modal"],
   [/text-\[\d/, "arbitrary text size: use text-xs/sm/base"],
   [/(?<![-\w])z-\[/, "arbitrary z-index: use the named layers in docs/design.md"],
+  [/\brounded-(none|sm|md|2xl|3xl)\b/, "radius off the scale: use rounded-lg (control), rounded-xl (container), rounded-dialog, rounded-full"],
+  [/\bfont-(bold|semibold|extrabold|black)\b/, "no bold: use text-foreground vs text-muted-foreground, or font-medium"],
+  [/\btext-(lg|2xl|4xl|5xl)\b/, "type size off the scale: text-xs, text-sm, text-base, text-xl (text-3xl only for the wordmark)"],
+  [/\b(?:bg|text|border|ring|fill|stroke)-(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-\d{2,3}\b/, "palette colour: use a semantic token (success, warning, info, destructive, muted…)"],
 ]
 
 const bad: string[] = []

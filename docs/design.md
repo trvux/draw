@@ -1,52 +1,93 @@
 # draw design system
 
-Source of truth is `src/index.css` (tokens) and `src/components/ui/` (shadcn, style radix-nova). This page says how to use them. UI text is English.
+Source of truth: `src/index.css` (tokens) and `src/components/ui/` (shadcn, radix-nova). Method follows Rex's theme and ELC `PRINCIPLES.md`: learn mechanisms, never copy surfaces. UI text is English. `bun run check:design` (CI) enforces the rules marked ✓.
 
-## Tokens
-- **Colour:** four base variables (`--paper`, `--surface`, `--ink`, `--brand`) set in `:root` and `.dark`. Every shadcn token (`--border`, `--muted`, `--accent`…) is a `color-mix` of ink over surface/paper, so changing a base changes everything, light and dark. Use semantic classes (`bg-popover`, `text-muted-foreground`), never hex. Learned from Rex's theme (mechanism, not surface; see ELC `PRINCIPLES.md`).
-- **Accent:** `--brand` `#ff8b5d` (orange). Small and rare: text selection, caret, canvas selection frame, minimap viewport. Never a button fill.
-- **Two-tone text:** hierarchy by `text-foreground` vs `text-muted-foreground`, not by bold.
-- **Shape:** buttons and chips are pills (`rounded-full`); cards and popovers use `--radius` (0.875rem).
-- **Mono:** metadata (times, paths, codes) uses `font-mono` (JetBrains Mono).
-- **Elevation:** a 1 px border ring plus a faint drop, not blurred shadows. `shadow-island` for anything floating on the canvas or a popover; `shadow-modal` for dialogs. Nothing else casts a shadow.
-- **Excalidraw's own UI** (toolbar, menu, properties panel) is themed by the block `body .excalidraw` in `src/index.css`, which maps its variables to our tokens. Change a token and both follow. Active states use a neutral tint (`--color-surface-primary-container`).
-- **Type:** Geist Variable (has Vietnamese). `font-hand` (Excalifont) only for the app name and empty-state titles. Canvas overlays set `font-sans` because they sit inside Excalidraw's own font scope.
+## 1. Colour
+- Four base variables: `--paper`, `--surface`, `--ink`, `--brand` (`:root`, `.dark`). Every shadcn token is a `color-mix` of ink over surface/paper, so a base change changes everything, light and dark.
+- Two-tone text: `text-foreground` vs `text-muted-foreground`. No bold ✓.
+- Brand `#ff8b5d`: text selection, caret, canvas selection frame, minimap viewport. Never a button fill.
+- Status: `success`, `warning`, `info`, `destructive` (`bg-success`…). Save dot: saved = success, saving = warning, error = destructive. No raw palette classes (`bg-green-500`) ✓.
+- Raw hex/rgb only in `index.css`; canvas code reads tokens through `getComputedStyle` ✓.
 
-## Components
-- Use the shadcn parts in `src/components/ui/`; add new ones with the shadcn CLI, not by hand.
-- Dialogs and menus that must work on phones use `responsive-dialog` / `responsive-menu` (dialog or menu on desktop, drawer on mobile).
-- Toasts go through `sonner` with an icon and a short description.
-- Destructive actions move to trash with an Undo toast; permanent delete asks first.
+## 2. Shape: concentric radius
+**Outer radius = inner radius + padding.**
 
-## Floating canvas controls
-Controls drawn over the editor share one size and one shadow so they line up with Excalidraw's own buttons.
+| Role | Class | Value | Used by |
+|---|---|---|---|
+| Control (inside a container) | `rounded-lg` | 10px | menu items, inputs, sidebar items, tiles |
+| Container (padding 4px) | `rounded-xl` | 14px = 10 + 4 | cards, popovers, menus, command palette, Excalidraw islands |
+| Dialog | `rounded-dialog` | 24px | dialogs, alert dialogs |
+| Standalone pill | `rounded-full` | – | buttons, chips, dots, avatars |
 
-| Variable | Value | Meaning |
+Rules:
+- A container whose children are pills is itself a pill (back/name bar, minimap button).
+- Containers that hold controls use 4px padding (`p-1`); wider padding means a wider radius by the formula.
+- Excalidraw is mapped: island = `radius-xl`, its buttons = `radius-md` (8) + its 6px padding.
+- `rounded-sm/md/2xl/3xl/none` are not allowed ✓.
+
+## 3. Elevation
+A 1px border ring plus a faint drop (`shadow-island`) for anything floating; `shadow-modal` for dialogs. Nothing else casts a shadow.
+
+## 4. Type
+Geist Variable; JetBrains Mono for metadata (times, paths, codes); Excalifont (`font-hand`) for the wordmark and empty titles.
+
+| Role | Class | Size / line |
 |---|---|---|
-| `--float-size` | 2.25rem | height/width of a floating control (matches Excalidraw's 36 px buttons) |
-| `--float-edge` | 1rem | gap to the window edge |
-| `--float-after-menu` | 3.5rem | left offset that clears the hamburger button |
-| `--float-pill-min` | 3.75rem | narrowest the back pill gets (arrow + save dot) |
-| `--float-after-history` | 15rem | left offset that clears zoom + undo/redo |
-| `--toolbar-half-width` | 305px | half of Excalidraw's tool row plus a gap; floating items on the left must end before `50% - this` |
+| Caption | `text-xs` | 12 / 16 |
+| Body | `text-sm` | 14 / 20 |
+| Title | `text-base` | 16 / 24 |
+| Heading | `text-xl font-medium tracking-tight` | 20 / 28 |
+| Wordmark | `text-3xl font-hand` | only the logo |
 
-Layers: our overlays use `z-3`, below Excalidraw's UI. Open menus and the properties panel therefore cover them, but they open downward, so overlays stay on the top row (back pill) or the bottom row (minimap) and never in the left column.
+Other sizes and `font-bold/semibold` are not allowed ✓.
 
-Rules learned the hard way:
-- Never place an overlay in the left column below the menu button: the menu and the selection panel open there.
-- Check widths 390, 800, 897, 1100, 1300 before shipping any overlay change; below 1180 px the name is hidden and Rename lives in the menu.
-- Hide on the mobile layout with `group-has-[.excalidraw--mobile]/editor:` and give phones their own placement.
+## 5. Spacing and density
+4px base (Tailwind default). Allowed steps: 1, 2, 3, 4, 6, 8, 12, 16 (4–64px). Gaps inside a control 2–3, between siblings 2–4, between sections 6–8. Density: compact (rows 36px, `--float-size`).
 
-## Layout
-- Sidebar shows on every folder/home view; going Back from a drawing opens it.
-- Thumbnails come from `/api/thumb`, rendered on demand for drawings the editor never saved.
-- Hash routing (`#folder/name`) so the browser Back button works.
+## 6. Motion
+One duration (200ms) and one curve `cubic-bezier(.2,.8,.2,1)` for every transition (`--default-transition-*`). Page change = view-transition fade; honour `prefers-reduced-motion`.
 
-## Automated check
-`bun run check:design` (runs in CI) fails on raw hex colours, arbitrary radius, shadow, text size or `z-` index in `src/components/` outside `ui/`. Use a token instead. A line that really needs a raw value (canvas drawing) ends with `// design-ok: <reason>`.
+## 7. Layers
+| Layer | z | Notes |
+|---|---|---|
+| Canvas | auto | Excalidraw |
+| Canvas overlays (back bar, minimap) | `z-3` | below Excalidraw UI so its menu/panel cover them |
+| Excalidraw UI | 4 | toolbar, menu, panel |
+| App popovers / dialogs / toasts | `z-50` | shadcn |
+Arbitrary `z-[..]` not allowed ✓.
+
+## 8. Icons
+lucide-react. `size-4` (16) in controls, `size-5` (20) for page-level actions, `size-8` icon tiles. Stroke is the lucide default.
+
+## 9. Control states
+| State | Rule |
+|---|---|
+| Hover | `bg-accent` (ink 8%) |
+| Active/pressed | `translate-y-px`; selected = ink 12% tint |
+| Focus | ring ink 40%, 3px, only `:focus-visible` |
+| Disabled | opacity 50%, no pointer events |
+| Loading | `animate-pulse` on the control or a skeleton |
+| Invalid | destructive border + 20% ring |
+
+## 10. Breakpoints (named, `src/index.css`)
+`compact` 731px: below it Excalidraw uses its phone layout, minimap hidden, bar moves under the menu. `wide` 1180px: the drawing name shows in the back bar (below it: arrow + save dot; Rename is in the menu).
+
+## 11. Floating canvas components
+| Component | Place | Shape |
+|---|---|---|
+| Back bar (arrow, name, save dot) | right of menu button, top row | pill, `--float-size` high |
+| Minimap toggle | right of undo/redo, bottom row | circle |
+| Minimap panel | above its toggle | `rounded-xl` |
+
+Layout variables: `--float-size` 2.25rem, `--float-edge` 1rem, `--float-after-menu` 3.5rem, `--float-pill-min` 3.75rem, `--float-after-history` 15rem, `--toolbar-half-width` 305px. Never put an overlay in the left column under the menu button: the menu and properties panel open there.
+
+## 12. Shadcn first
+Build with `components/ui/` parts (add via the shadcn CLI), then style only through tokens and the classes above. A new look comes from tokens, not per-component overrides.
 
 ## Checklist for UI changes
-1. Semantic colour, token radius and shadow.
-2. Light and dark.
-3. Screenshot at the widths above (headless Chromium is enough).
-4. No overlap with Excalidraw's menu, panel, toolbar or zoom bar.
+1. Semantic colour, scale radius, scale type.
+2. Concentric: outer = inner + padding.
+3. Light and dark.
+4. Screenshot at 390, 731, 800, 897, 1100, 1300.
+5. No overlap with Excalidraw's menu, panel, toolbar, zoom.
+6. `bun run check:design`.

@@ -20,6 +20,16 @@
     --font-hand: 'Draw Hand', cursive;
     --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
     --color-brand: var(--brand);
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-info: var(--info);
+    --radius-dialog: 1.5rem;
+    /* Chuyển động: một thời lượng, một đường cong cho mọi transition. */
+    --default-transition-duration: 200ms;
+    --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    /* Mốc responsive có tên: compact là Excalidraw bỏ bố cục điện thoại, wide là đủ chỗ cho tên bản vẽ. */
+    --breakpoint-compact: 731px;
+    --breakpoint-wide: 1180px;
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
@@ -65,7 +75,11 @@
     --surface: #ffffff;
     --ink: #181d16;
     --brand: #ff8b5d;
-    --radius: 0.875rem;
+    /* Bo góc đồng tâm: ngoài = trong + đệm. Trong (control) 10px, đệm chuẩn 4px, ngoài (container) 14px, hộp thoại 24px. */
+    --radius: 0.625rem;
+    --success: #3f9b5f;
+    --warning: #d29a1a;
+    --info: #4b7bd6;
     /* Điều khiển nổi trong khung vẽ (xem docs/design.md). Số đo theo giao diện của Excalidraw. */
     --float-size: 2.25rem;
     --float-edge: 1rem;
@@ -157,8 +171,8 @@ body .excalidraw.theme--dark {
     --button-active-bg: var(--accent);
     --button-gray-1: var(--muted);
     --button-gray-2: var(--border);
-    --border-radius-md: calc(var(--radius) * 0.8);
-    --border-radius-lg: var(--radius);
+    --border-radius-md: var(--radius-md);
+    --border-radius-lg: var(--radius-xl);
 }
 
 /* Giao diện của Excalidraw dùng chung font với app. */

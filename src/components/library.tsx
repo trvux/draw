@@ -32,7 +32,7 @@ function Thumbnail({ node }: { node: Node }) {
   if (missing)
     return (
       <div className="grid size-full place-items-center">
-        <ShapesIcon className="size-8 text-neutral-300" />
+        <ShapesIcon className="size-8 text-muted-foreground/50" />
       </div>
     )
   return (
@@ -90,7 +90,7 @@ export function Library({ tree, view, actions }: { tree: Node[]; view: View; act
           <BreadcrumbList className="flex-nowrap">
             {view.type === "recent" && (
               <BreadcrumbItem>
-                <BreadcrumbPage className="font-heading text-lg font-semibold tracking-tight">Home</BreadcrumbPage>
+                <BreadcrumbPage className="font-heading text-xl font-medium tracking-tight">Home</BreadcrumbPage>
               </BreadcrumbItem>
             )}
             {parts.map((part, i) => {
@@ -100,7 +100,7 @@ export function Library({ tree, view, actions }: { tree: Node[]; view: View; act
                 <Fragment key={path}>
                   <BreadcrumbItem className="min-w-0">
                     {last ? (
-                      <BreadcrumbPage className="truncate font-heading text-lg font-semibold tracking-tight">{part}</BreadcrumbPage>
+                      <BreadcrumbPage className="truncate font-heading text-xl font-medium tracking-tight">{part}</BreadcrumbPage>
                     ) : (
                       <BreadcrumbLink className="truncate" href={toHash({ type: "folder", path })}>
                         {part}

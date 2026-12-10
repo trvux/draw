@@ -52,7 +52,12 @@ export function Minimap({ editor, dark }: { editor: { current: Api | null }; dar
       el.height = H * dpr
       ctx.scale(dpr, dpr)
       // Màu lấy từ design token nên đổi theo giao diện sáng/tối và theo token mới.
-      const token = (name: string) => getComputedStyle(el).getPropertyValue(name).trim()
+      const probe = document.createElement("span")
+      el.parentElement!.append(probe)
+      const token = (name: string) => {
+        probe.style.color = `var(${name})`
+        return getComputedStyle(probe).color
+      }
       ctx.globalAlpha = 0.45
       ctx.fillStyle = token("--muted-foreground")
       for (const e of els) {
@@ -67,6 +72,7 @@ export function Minimap({ editor, dark }: { editor: { current: Api | null }; dar
       ctx.strokeStyle = token("--brand")
       ctx.lineWidth = 1.5
       ctx.strokeRect(view.x * k + ox, view.y * k + oy, view.w * k, view.h * k)
+      probe.remove()
     }
     const queue = () => {
       if (!frame) frame = requestAnimationFrame(draw)
@@ -96,12 +102,12 @@ export function Minimap({ editor, dark }: { editor: { current: Api | null }; dar
   }
 
   return (
-    <div className="pointer-events-none absolute bottom-(--float-edge) left-(--float-after-history) z-3 hidden flex-col items-start gap-2 font-sans group-has-[.excalidraw--mobile]/editor:hidden min-[731px]:flex">
+    <div className="pointer-events-none absolute bottom-(--float-edge) left-(--float-after-history) z-3 hidden flex-col items-start gap-2 font-sans group-has-[.excalidraw--mobile]/editor:hidden compact:flex">
       {open && (
         <canvas
           ref={canvas}
           style={{ width: W, height: H }}
-          className="pointer-events-auto cursor-crosshair touch-none rounded-lg bg-popover shadow-island"
+          className="pointer-events-auto cursor-crosshair touch-none rounded-xl bg-popover shadow-island"
           aria-label="Minimap"
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId)
@@ -116,7 +122,7 @@ export function Minimap({ editor, dark }: { editor: { current: Api | null }; dar
         title={open ? "Hide minimap" : "Show minimap"}
         aria-label="Minimap"
         aria-pressed={open}
-        className={`pointer-events-auto size-(--float-size) rounded-lg bg-popover shadow-island ${open ? "bg-accent" : ""}`}
+        className={`pointer-events-auto size-(--float-size) rounded-full bg-popover shadow-island ${open ? "bg-accent" : ""}`}
         onClick={() => setOpen((v) => !v)}
       >
         <MapIcon />

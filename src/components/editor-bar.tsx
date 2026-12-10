@@ -6,7 +6,7 @@ import { saveState } from "@/lib/api"
 import { nameOf, parentOf } from "@/lib/paths"
 
 const LABEL = { saved: "Saved", saving: "Saving…", error: "Not saved" }
-const DOT = { saved: "bg-emerald-500", saving: "bg-amber-400 animate-pulse", error: "bg-destructive" }
+const DOT = { saved: "bg-success", saving: "bg-warning animate-pulse", error: "bg-destructive" }
 
 function SaveStatus() {
   const state = useSyncExternalStore(saveState.subscribe, saveState.get)
@@ -35,12 +35,12 @@ export function EditorBar({
   const back = `Back to ${parentOf(path) || "Home"}`
   return (
     <div
-      className={`pointer-events-auto flex h-(--float-size) min-w-0 items-center rounded-lg bg-popover font-sans text-popover-foreground shadow-island ${className}`}
+      className={`pointer-events-auto flex h-(--float-size) min-w-0 items-center rounded-full bg-popover font-sans text-popover-foreground shadow-island ${className}`}
     >
       <Button variant="ghost" size="icon" title={back} aria-label={back} onClick={onBack}>
         <ArrowLeftIcon />
       </Button>
-      <Button variant="ghost" className="drawing-name hidden max-w-56 min-w-0 px-2 min-[1180px]:inline-flex group-has-[.excalidraw--mobile]/editor:inline-flex" title="Rename" onClick={onRename}>
+      <Button variant="ghost" className="drawing-name hidden max-w-56 min-w-0 px-2 wide:inline-flex group-has-[.excalidraw--mobile]/editor:inline-flex" title="Rename" onClick={onRename}>
         <span className="truncate">{nameOf(path)}</span>
       </Button>
       <SaveStatus />
