@@ -75,7 +75,16 @@ export function App() {
   }
 
   const move = (from: string, to: string) => {
-    if (from !== to) void change(from, to, () => api.move(from, to))
+    if (from === to) return
+    const renamed = parentOf(from) === parentOf(to)
+    void change(from, to, async () => {
+      await api.move(from, to)
+      toast.success(
+        renamed
+          ? `Renamed to “${nameOf(to)}”`
+          : `Moved “${nameOf(to)}” to ${parentOf(to) || "the top level"}`
+      )
+    })
   }
 
   const actions: Actions = {
@@ -100,6 +109,7 @@ export function App() {
         submit: async (name) => {
           try {
             await api.create(join(parent, name), true)
+            toast.success(`Created “${name}”`)
             await refresh()
             go({ type: "folder", path: join(parent, name) })
           } catch (e) {
@@ -118,8 +128,11 @@ export function App() {
     },
     remove: (path) =>
       void change(path, "", async () => {
-        await api.remove(path)
-        toast(`Moved “${nameOf(path)}” to trash`)
+        const { id } = await api.remove(path)
+        toast(`Moved “${nameOf(path)}” to trash`, {
+          duration: 8000,
+          action: { label: "Undo", onClick: () => void api.restore(id).then(refresh, fail) },
+        })
       }),
   }
 
