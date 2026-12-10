@@ -20,11 +20,11 @@ Put the image on a canvas and explain it where it is: point at the exact spot, s
 ## Pen lines
 
 ```
-box x,y w,h #e03131                      highlight a region (outline)
+box x,y w,h #e03131 f#ffe3e3             highlight a region (outline; f#rrggbb adds a solid fill)
 text x,y "1" 22 #e03131                  a number marker just outside the box corner
 text x,y "1. short note" 20 #e03131      the matching note, in the margin (size and colour optional)
 arrow x1,y1 x2,y2 #e03131                only over empty space, never across the image
-#2f9e44 w3 M10 10 Q60 -10 110 10          a stroke: underline, circle, squiggle (SVG path: M L H V C S Q T Z, no arcs)
+#2f9e44 w3 M10 10 Q60 -10 110 10          a stroke: underline, circle, squiggle (SVG path: M L H V C S Q T Z, no arcs; a closed stroke can take f#rrggbb)
 ```
 
 ## Rules that make it readable

@@ -36,6 +36,24 @@ arrow 0,0 50,60`)
 	}
 }
 
+func TestPenFill(t *testing.T) {
+	shapes, err := ParsePen("#1e1e1e w2 f#fa0 M0 0 L9 0 L9 9 Z\nbox 1,2 30,40 f#d3f9d8\ntext 1,1 \"x\" f#fff")
+	if err == nil {
+		t.Fatalf("text takes no fill, but parsed: %+v", shapes)
+	}
+	shapes, err = ParsePen("#1e1e1e w2 f#fa0 M0 0 L9 0 L9 9 Z\nbox 1,2 30,40 f#d3f9d8")
+	if err != nil || shapes[0].fill != "#ffaa00" || shapes[0].color != "#1e1e1e" || shapes[1].fill != "#d3f9d8" {
+		t.Fatalf("%+v %v", shapes, err)
+	}
+	d := emptyDoc()
+	d.addShapes(shapes, [2]float64{})
+	var el map[string]any
+	json.Unmarshal(d.elements[0], &el)
+	if el["backgroundColor"] != "#ffaa00" || el["fillStyle"] != "solid" || el["strokeColor"] != "#1e1e1e" {
+		t.Fatalf("%v", el)
+	}
+}
+
 func TestPenCurvesEndWhereTheySay(t *testing.T) {
 	for _, d := range []string{"M0 0 C10 -20 30 -20 40 0", "M0 0 Q20 -30 40 0", "M0 0 c10 -20 30 -20 40 0", "M0 0 C10 -20 30 -20 40 0 S70 20 80 0"} {
 		pts, err := flatten(d)

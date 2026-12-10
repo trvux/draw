@@ -31,9 +31,9 @@ draw login                         save the API token read from stdin
   api -> auth : verify
 
 pen lines (coordinates are relative to --at; default is free space right of the content):
-  #e03131 w3 M10 10 C20 0 40 0 50 10 Z     stroke: SVG path data, colour/width optional
+  #e03131 w3 f#ffd8a8 M10 10 C20 0 40 0 50 10 Z   stroke: SVG path data; colour, width, fill (f#rrggbb) optional
   text 40,200 "Hello" 24 #1971c2           text x,y, size, colour
-  box 10,10 200,80                         rectangle x,y,width,height
+  box 10,10 200,80 f#d3f9d8                rectangle x,y,width,height (fill optional)
   arrow 10,10 120,60                       arrow from x,y to x,y
 `
 
