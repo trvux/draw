@@ -4,7 +4,7 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
-    "fonts": "rm -rf public/fonts && cp -R node_modules/@excalidraw/excalidraw/dist/prod/fonts public/fonts",
+    "fonts": "rm -rf public/fonts && mkdir -p public && cp -R node_modules/@excalidraw/excalidraw/dist/prod/fonts public/fonts",
     "dev": "bun run fonts && vite",
     "server": "bun --watch server/index.ts",
     "build": "bun run fonts && tsc -b && vite build",
