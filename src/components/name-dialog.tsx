@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input"
 
 export type NameRequest = {
   title: string
+  action: string
   initial: string
   submit: (name: string) => void
 }
@@ -37,7 +38,10 @@ export function NameDialog({ request, onClose }: { request: NameRequest | null; 
             onFocus={(e) => e.target.select()}
           />
           <DialogFooter>
-            <Button type="submit">Done</Button>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit">{request?.action}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

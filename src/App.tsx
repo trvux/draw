@@ -1,10 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react"
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { FolderInputIcon, FolderPlusIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 
 import { AppSidebar } from "@/components/app-sidebar"
-import { EditorBar } from "@/components/editor-bar"
 import { Library } from "@/components/library"
 import { NameDialog, type NameRequest } from "@/components/name-dialog"
 import { SearchDialog } from "@/components/search-dialog"
@@ -108,6 +107,7 @@ export function App() {
     newFolder: (parent) =>
       setNaming({
         title: parent ? "New folder" : "New project",
+        action: "Create",
         initial: "",
         submit: async (name) => {
           try {
@@ -126,6 +126,7 @@ export function App() {
     rename: (path) =>
       setNaming({
         title: "Rename",
+        action: "Rename",
         initial: nameOf(path),
         submit: (name) => move(path, join(parentOf(path), name)),
       }),
@@ -160,18 +161,27 @@ export function App() {
     go(folder ? { type: "folder", path: folder } : { type: "recent" })
   }
 
+  // Khung vẽ được memo, nên đưa cho nó hai hàm cố định trỏ tới bản mới nhất.
+  const drawing = useRef({ back: () => {}, rename: () => {} })
+  useEffect(() => {
+    if (view.type !== "drawing") return
+    drawing.current = {
+      back: () => void back(view.path),
+      rename: () => actions.rename(view.path),
+    }
+  })
+  const onBack = useCallback(() => drawing.current.back(), [])
+  const onRename = useCallback(() => drawing.current.rename(), [])
+
   return (
     <TooltipProvider>
       <SidebarProvider defaultOpen={!document.cookie.includes("sidebar_state=false")}>
         {view.type === "drawing" ? (
-          <main className="flex h-svh w-full min-w-0 flex-col">
-            <EditorBar path={view.path} onBack={() => back(view.path)} onRename={() => actions.rename(view.path)} />
-            <div className="relative min-h-0 flex-1">
-              <div key={view.path} className="absolute inset-0 animate-in fade-in duration-300">
-                <Suspense fallback={null}>
-                  <Editor key={view.path} path={view.path} dark={dark} />
-                </Suspense>
-              </div>
+          <main className="relative h-svh w-full min-w-0">
+            <div key={view.path} className="absolute inset-0 animate-in fade-in duration-300">
+              <Suspense fallback={null}>
+                <Editor key={view.path} path={view.path} dark={dark} onBack={onBack} onRename={onRename} />
+              </Suspense>
             </div>
           </main>
         ) : (

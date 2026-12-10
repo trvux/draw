@@ -6,6 +6,7 @@ import {
   serializeAsJSON,
 } from "@excalidraw/excalidraw"
 import "@excalidraw/excalidraw/index.css"
+import { CheckIcon } from "lucide-react"
 import {
   memo,
   useCallback,
@@ -18,6 +19,7 @@ import {
 } from "react"
 import { toast } from "sonner"
 
+import { EditorBar } from "@/components/editor-bar"
 import { api, saver, saveState } from "@/lib/api"
 
 type Props = ComponentProps<typeof Excalidraw>
@@ -49,7 +51,17 @@ async function thumbnailOf([elements, appState, files]: Change) {
   })
 }
 
-function Editor({ path, dark }: { path: string; dark: boolean }) {
+function Editor({
+  path,
+  dark,
+  onBack,
+  onRename,
+}: {
+  path: string
+  dark: boolean
+  onBack: () => void
+  onRename: () => void
+}) {
   const [data, setData] = useState<Props["initialData"]>()
   const scene = useRef<Change>(null)
   const thumbnail = useRef("")
@@ -169,7 +181,7 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
 
   return (
     <div
-      className="size-full"
+      className="group/editor relative size-full"
       onClickCapture={placeImageDirectly}
       onKeyDownCapture={imageShortcut}
     >
@@ -179,9 +191,25 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
         theme={dark ? "dark" : "light"}
         name={name}
         UIOptions={{ canvasActions: { saveToActiveFile: false } }}
+        renderTopRightUI={(mobile) =>
+          mobile ? null : (
+            // Màn vừa: bỏ tên cho khỏi đẩy nút Library ra ngoài.
+            <EditorBar
+              path={path}
+              onBack={onBack}
+              onRename={onRename}
+              className="max-lg:[&_.drawing-name]:hidden"
+            />
+          )
+        }
         onChange={(...change) => {
           // onChange bắn cả khi chỉ rê chuột hay cuộn: bỏ qua nếu nội dung không đổi.
           const [elements, appState, files] = change
+          if (appState.toast) {
+            const message = appState.toast.message.replace(/\.$/, "")
+            toast(message, { id: "canvas", icon: <CheckIcon /> })
+            excalidraw.current?.setToast(null)
+          }
           const version = `${getSceneVersion(elements)}:${Object.keys(files).length}:${appState.viewBackgroundColor}:${appState.gridModeEnabled}`
           if (version === seen.current) return
           const first = seen.current === ""
@@ -216,6 +244,13 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
           <MainMenu.DefaultItems.ChangeCanvasBackground />
         </MainMenu>
       </Excalidraw>
+      {/* Điện thoại: hàng trên đã kín công cụ, nên đảo nằm ngay bên dưới. */}
+      <EditorBar
+        path={path}
+        onBack={onBack}
+        onRename={onRename}
+        className="absolute! top-18 left-3 z-5 hidden! max-w-[calc(100%-5.5rem)] group-has-[.excalidraw--mobile]/editor:flex!"
+      />
     </div>
   )
 }

@@ -5,7 +5,19 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Chữ viết tay của khung vẽ (đã có tiếng Việt), dùng cho tên app và tiêu đề trống. */
+@font-face {
+    font-family: 'Draw Hand';
+    src: url('/vi/excalifont.woff2') format('woff2');
+    font-display: swap;
+}
+
 @theme inline {
+    /* Độ nổi lấy nguyên từ Excalidraw: "đảo" cho mọi thứ nổi, "modal" cho hộp thoại. */
+    --shadow-island: 0 0 1px rgb(0 0 0 / 0.17), 0 0 3px rgb(0 0 0 / 0.08), 0 7px 14px rgb(0 0 0 / 0.05);
+    --shadow-modal: 0 100px 80px rgb(0 0 0 / 0.07), 0 42px 33px rgb(0 0 0 / 0.05), 0 22px 18px rgb(0 0 0 / 0.04),
+        0 13px 10px rgb(0 0 0 / 0.035), 0 7px 5px rgb(0 0 0 / 0.028), 0 3px 2px rgb(0 0 0 / 0.02);
+    --font-hand: 'Draw Hand', cursive;
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
@@ -139,7 +151,7 @@ body [data-sonner-toaster] {
 }
 
 body [data-sonner-toaster] [data-sonner-toast].cn-toast {
-  @apply gap-3 rounded-xl border-0 bg-popover p-2 text-popover-foreground shadow-lg ring-1 ring-foreground/10;
+  @apply gap-3 rounded-lg border-0 bg-popover p-2 text-popover-foreground shadow-island dark:ring-1 dark:ring-border;
 
   [data-icon] {
     @apply m-0 flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-accent text-sidebar-accent-foreground;
@@ -176,4 +188,9 @@ body [data-sonner-toaster] [data-sonner-toast].cn-toast {
   &[data-removed="true"][data-swipe-out="false"][data-front="false"] {
     --y: translate(calc(100% + 80px), calc(var(--lift) * var(--offset)));
   }
+}
+
+/* Thông báo của khung vẽ ("File saved") được chuyển sang toast của app. */
+body .excalidraw .Toast {
+  display: none;
 }

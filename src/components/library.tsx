@@ -25,6 +25,8 @@ import { draggable, dropInto, type Actions } from "@/lib/actions"
 import type { Node } from "@/lib/api"
 import { childrenOf, drawings, parentOf, timeAgo, toHash, type View } from "@/lib/paths"
 
+const count = (n: number) => `${n} ${n === 1 ? "drawing" : "drawings"}`
+
 function Thumbnail({ node }: { node: Node }) {
   const [missing, setMissing] = useState(false)
   if (missing)
@@ -68,7 +70,7 @@ const cover = "text-left outline-none after:absolute after:inset-0 after:rounded
 
 export function Library({ tree, view, actions }: { tree: Node[]; view: View; actions: Actions }) {
   const folder = view.type === "folder" ? view.path : ""
-  const here = view.type === "folder" ? childrenOf(tree, folder) : []
+  const here = childrenOf(tree, folder)
   const subfolders = here.filter((n) => n.children)
   const files =
     view.type === "folder"
@@ -78,16 +80,17 @@ export function Library({ tree, view, actions }: { tree: Node[]; view: View; act
           .slice(0, 40)
   const parts = folder ? folder.split("/") : []
   const empty = subfolders.length === 0 && files.length === 0
+  const home = view.type === "recent"
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-2 px-4 md:px-8">
+      <header className="flex h-16 shrink-0 items-center gap-2 px-4 md:px-8">
         <SidebarTrigger className="-ml-1" />
         <Breadcrumb className="min-w-0">
           <BreadcrumbList className="flex-nowrap">
             {view.type === "recent" && (
               <BreadcrumbItem>
-                <BreadcrumbPage className="font-heading text-base font-semibold">Recent</BreadcrumbPage>
+                <BreadcrumbPage className="font-heading text-lg font-semibold tracking-tight">Home</BreadcrumbPage>
               </BreadcrumbItem>
             )}
             {parts.map((part, i) => {
@@ -97,7 +100,7 @@ export function Library({ tree, view, actions }: { tree: Node[]; view: View; act
                 <Fragment key={path}>
                   <BreadcrumbItem className="min-w-0">
                     {last ? (
-                      <BreadcrumbPage className="truncate font-heading text-base font-semibold">{part}</BreadcrumbPage>
+                      <BreadcrumbPage className="truncate font-heading text-lg font-semibold tracking-tight">{part}</BreadcrumbPage>
                     ) : (
                       <BreadcrumbLink className="truncate" href={toHash({ type: "folder", path })}>
                         {part}
@@ -141,14 +144,22 @@ export function Library({ tree, view, actions }: { tree: Node[]; view: View; act
         )}
 
         {subfolders.length > 0 && (
-          <ul className="mb-6 grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3">
+          <h2 className="mb-3 text-sm font-medium text-muted-foreground">{home ? "Projects" : "Folders"}</h2>
+        )}
+        {subfolders.length > 0 && (
+          <ul className="mb-8 grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-4">
             {subfolders.map((node, i) => (
               <li key={node.path} className={enter} style={delay(i)} {...draggable(node.path)} {...dropInto(node.path, actions)}>
-                <Card className="relative flex-row items-center gap-3 px-3 py-2.5 transition-[background-color,scale] duration-200 hover:bg-accent active:scale-[0.98]">
-                  <FolderIcon className="size-4 shrink-0 text-primary" />
-                  <button className={`min-w-0 flex-1 truncate font-medium ${cover}`} onClick={() => actions.go({ type: "folder", path: node.path })}>
-                    {node.name}
-                  </button>
+                <Card className="relative flex-row items-center gap-3 p-2 transition-[background-color,scale] duration-200 hover:bg-accent active:scale-[0.98]">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-sidebar-accent text-sidebar-accent-foreground">
+                    <FolderIcon className="size-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <button className={`block w-full truncate font-medium ${cover}`} onClick={() => actions.go({ type: "folder", path: node.path })}>
+                      {node.name}
+                    </button>
+                    <p className="text-xs text-muted-foreground">{count(drawings(node.children!).length)}</p>
+                  </div>
                   <MenuButton node={node} actions={actions} />
                 </Card>
               </li>
@@ -156,6 +167,9 @@ export function Library({ tree, view, actions }: { tree: Node[]; view: View; act
           </ul>
         )}
 
+        {files.length > 0 && (
+          <h2 className="mb-3 text-sm font-medium text-muted-foreground">{home ? "Recent" : "Drawings"}</h2>
+        )}
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-4">
           {files.map((node, i) => (
             <li key={node.path} className={enter} style={delay(subfolders.length + i)} {...draggable(node.path)}>

@@ -1,6 +1,6 @@
 import {
   ChevronRightIcon,
-  ClockIcon,
+  HouseIcon,
   FolderIcon,
   FolderPlusIcon,
   MoonIcon,
@@ -115,10 +115,10 @@ export function AppSidebar({
   return (
     <Sidebar>
       <SidebarHeader className="gap-3 p-3">
-        <span className="px-2 font-heading text-lg font-semibold tracking-tight">draw</span>
+        <span className="px-2.5 font-hand text-3xl leading-9 text-primary">draw</span>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={done(onSearch)}>
+            <SidebarMenuButton className="mb-1 bg-muted text-muted-foreground" onClick={done(onSearch)}>
               <SearchIcon />
               <span>Search</span>
               <Kbd className="ml-auto max-md:hidden">⌘P</Kbd>
@@ -129,15 +129,15 @@ export function AppSidebar({
               isActive={view.type === "recent"}
               onClick={done(() => actions.go({ type: "recent" }))}
             >
-              <ClockIcon />
-              <span>Recent</span>
+              <HouseIcon />
+              <span>Home</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent {...dropInto("", actions)}>
         <SidebarGroup className="px-3">
-          <SidebarGroupLabel>Project</SidebarGroupLabel>
+          <SidebarGroupLabel>Projects</SidebarGroupLabel>
           <SidebarGroupAction
             className="right-4"
             aria-label="New project"
