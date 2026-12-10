@@ -5,15 +5,15 @@ import { toast } from "sonner"
 import { useTheme } from "@/components/theme-provider"
 import { TokenDialog } from "@/components/token-dialog"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+  ResponsiveMenu,
+  ResponsiveMenuContent,
+  ResponsiveMenuItem,
+  ResponsiveMenuLabel,
+  ResponsiveMenuRadioGroup,
+  ResponsiveMenuRadioItem,
+  ResponsiveMenuSeparator,
+  ResponsiveMenuTrigger,
+} from "@/components/ui/responsive-menu"
 import { SidebarMenuButton, useSidebar } from "@/components/ui/sidebar"
 import { api } from "@/lib/api"
 import { useUser } from "@/lib/session"
@@ -40,8 +40,8 @@ export function UserMenu({ onOpenMembers }: { onOpenMembers: () => void }) {
   return (
     <>
       <TokenDialog open={tokenOpen} onClose={() => setTokenOpen(false)} />
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+      <ResponsiveMenu>
+        <ResponsiveMenuTrigger asChild>
           <SidebarMenuButton className="px-1.5" aria-label={`Account: ${user.name}`}>
             <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-medium text-primary-foreground uppercase">
               {user.name[0]}
@@ -49,34 +49,34 @@ export function UserMenu({ onOpenMembers }: { onOpenMembers: () => void }) {
             <span className="min-w-0 flex-1 truncate font-medium">{user.name}</span>
             <ChevronsUpDownIcon className="text-muted-foreground" />
           </SidebarMenuButton>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent side={isMobile ? "top" : "right"} align="end" sideOffset={8} className="w-56">
-          <DropdownMenuLabel>Theme</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as typeof theme)}>
+        </ResponsiveMenuTrigger>
+        <ResponsiveMenuContent title="Account" side={isMobile ? "top" : "right"} align="end" sideOffset={8} className="w-56">
+          <ResponsiveMenuLabel>Theme</ResponsiveMenuLabel>
+          <ResponsiveMenuRadioGroup value={theme} onValueChange={setTheme}>
             {THEMES.map(({ value, label, Icon }) => (
-              <DropdownMenuRadioItem key={value} value={value} onSelect={(e) => e.preventDefault()}>
+              <ResponsiveMenuRadioItem key={value} value={value}>
                 <Icon />
                 {label}
-              </DropdownMenuRadioItem>
+              </ResponsiveMenuRadioItem>
             ))}
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
+          </ResponsiveMenuRadioGroup>
+          <ResponsiveMenuSeparator />
           {user.admin && (
-            <DropdownMenuItem onSelect={onOpenMembers}>
+            <ResponsiveMenuItem onSelect={onOpenMembers}>
               <UsersIcon />
               Members
-            </DropdownMenuItem>
+            </ResponsiveMenuItem>
           )}
-          <DropdownMenuItem onSelect={() => setTokenOpen(true)}>
+          <ResponsiveMenuItem onSelect={() => setTokenOpen(true)}>
             <KeyRoundIcon />
             Connect apps
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => void signOut()}>
+          </ResponsiveMenuItem>
+          <ResponsiveMenuItem onSelect={() => void signOut()}>
             <LogOutIcon />
             Sign out
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          </ResponsiveMenuItem>
+        </ResponsiveMenuContent>
+      </ResponsiveMenu>
     </>
   )
 }

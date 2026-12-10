@@ -14,7 +14,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader, ResponsiveDialogTitle } from "@/components/ui/responsive-dialog"
 import { api, type Trashed } from "@/lib/api"
 import { nameOf, parentOf } from "@/lib/paths"
 
@@ -45,11 +45,11 @@ export function TrashDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Trash</DialogTitle>
-        </DialogHeader>
+    <ResponsiveDialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <ResponsiveDialogContent aria-describedby={undefined} className="sm:max-w-lg">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>Trash</ResponsiveDialogTitle>
+        </ResponsiveDialogHeader>
         {items.length === 0 && (
           <p className="py-8 text-center font-hand text-xl text-muted-foreground">Nothing in here</p>
         )}
@@ -105,7 +105,7 @@ export function TrashDialog({
             </li>
           ))}
         </ul>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }

@@ -14,7 +14,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader, ResponsiveDialogTitle } from "@/components/ui/responsive-dialog"
 import { api, type Member } from "@/lib/api"
 
 export function MembersDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -32,11 +32,11 @@ export function MembersDialog({ open, onClose }: { open: boolean; onClose: () =>
     }, fail)
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent aria-describedby={undefined}>
-        <DialogHeader>
-          <DialogTitle>Members</DialogTitle>
-        </DialogHeader>
+    <ResponsiveDialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <ResponsiveDialogContent aria-describedby={undefined}>
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>Members</ResponsiveDialogTitle>
+        </ResponsiveDialogHeader>
         <ul className="-mx-2 grid max-h-[60svh] gap-1 overflow-y-auto">
           {members.map((member) => (
             <li key={member.name} className="flex min-h-12 items-center gap-3 rounded-lg p-2 hover:bg-accent">
@@ -78,7 +78,7 @@ export function MembersDialog({ open, onClose }: { open: boolean; onClose: () =>
             </li>
           ))}
         </ul>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
