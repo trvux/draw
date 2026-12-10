@@ -1,0 +1,234 @@
+// Command draw puts box-and-arrow diagrams into a draw server from a few lines of text.
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+const usage = `draw put <folder/name> [--force]   draw the diagram read from stdin
+draw get [folder/name]             print a diagram as text, or list drawings
+draw login                         save the API token read from stdin
+
+  web "Web app" -> api -> db "Postgres" : SQL
+  api -> auth : verify
+`
+
+func main() {
+	if err := run(os.Args[1:], os.Stdin, os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, "draw:", err)
+		os.Exit(1)
+	}
+}
+
+type client struct{ base, token string }
+
+func tokenFile() (string, error) {
+	home, err := os.UserHomeDir()
+	return filepath.Join(home, ".config", "draw", "token"), err
+}
+
+func newClient() (client, error) {
+	c := client{base: strings.TrimRight(os.Getenv("DRAW_URL"), "/"), token: os.Getenv("DRAW_TOKEN")}
+	if c.base == "" {
+		c.base = "https://draw.phren.dev"
+	}
+	if c.token == "" {
+		path, err := tokenFile()
+		if err != nil {
+			return c, err
+		}
+		saved, err := os.ReadFile(path)
+		if err != nil {
+			return c, errors.New("no token. Create one in draw (account menu → API token), then run: draw login")
+		}
+		c.token = strings.TrimSpace(string(saved))
+	}
+	return c, nil
+}
+
+type apiError struct {
+	status  int
+	message string
+}
+
+func (e apiError) Error() string { return e.message }
+
+var web = &http.Client{
+	Timeout: 20 * time.Second,
+	// A redirect would turn a write into a read and report success.
+	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+}
+
+func (c client) call(method, path string, body []byte) ([]byte, error) {
+	req, err := http.NewRequest(method, c.base+path, bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+c.token)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := web.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	data, err := io.ReadAll(res.Body)
+	if err != nil {
+		return nil, err
+	}
+	if res.StatusCode != http.StatusOK {
+		var reply struct{ Error string }
+		json.Unmarshal(data, &reply)
+		switch {
+		case res.StatusCode == http.StatusUnauthorized:
+			reply.Error = "the token was not accepted. Create a new one in draw, then run: draw login"
+		case reply.Error == "":
+			reply.Error = res.Status
+		}
+		return nil, apiError{res.StatusCode, reply.Error}
+	}
+	return data, nil
+}
+
+type entry struct {
+	Path     string
+	Children *[]entry
+}
+
+func list(out io.Writer, entries []entry) {
+	for _, e := range entries {
+		if e.Children == nil {
+			fmt.Fprintln(out, e.Path)
+		} else {
+			list(out, *e.Children)
+		}
+	}
+}
+
+func run(args []string, in io.Reader, out io.Writer) error {
+	force := false
+	var rest []string
+	for _, a := range args {
+		if a == "--force" {
+			force = true
+		} else {
+			rest = append(rest, a)
+		}
+	}
+	command, path := "", ""
+	if len(rest) > 0 {
+		command = rest[0]
+	}
+	if len(rest) > 1 {
+		path = rest[1]
+	}
+	query := "/api/file?path=" + url.QueryEscape(path)
+
+	switch {
+	case command == "login" && len(rest) == 1:
+		return login(in, out)
+
+	case command == "put" && len(rest) == 2:
+		source, err := io.ReadAll(in)
+		if err != nil {
+			return err
+		}
+		graph, err := Parse(string(source))
+		if err != nil {
+			return err
+		}
+		if len(graph.Nodes) == 0 {
+			return errors.New("nothing to draw: send the diagram on stdin")
+		}
+		c, err := newClient()
+		if err != nil {
+			return err
+		}
+		body, _ := json.Marshal(map[string]string{"path": path})
+		if _, err := c.call("POST", "/api/entry", body); err != nil {
+			var failed apiError
+			if !errors.As(err, &failed) || failed.status != http.StatusConflict {
+				return err
+			}
+			if !force {
+				return fmt.Errorf("%q already exists. Add --force to replace it", path)
+			}
+		}
+		if _, err := c.call("PUT", query, Scene(graph)); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "%s/#%s\n", c.base, strings.ReplaceAll(url.QueryEscape(path), "+", "%20"))
+		return nil
+
+	case command == "get" && len(rest) <= 2:
+		c, err := newClient()
+		if err != nil {
+			return err
+		}
+		if path == "" {
+			data, err := c.call("GET", "/api/tree", nil)
+			if err != nil {
+				return err
+			}
+			var entries []entry
+			if err := json.Unmarshal(data, &entries); err != nil {
+				return err
+			}
+			list(out, entries)
+			return nil
+		}
+		data, err := c.call("GET", query, nil)
+		if err != nil {
+			return err
+		}
+		graph, err := Read(data)
+		if err != nil {
+			return err
+		}
+		fmt.Fprint(out, Format(graph))
+		return nil
+	}
+	fmt.Fprint(out, usage)
+	if command == "" || command == "help" || command == "--help" {
+		return nil
+	}
+	return errors.New("unknown command")
+}
+
+// login checks the token before saving it. It is read from stdin to stay out of shell history.
+func login(in io.Reader, out io.Writer) error {
+	fmt.Fprint(os.Stderr, "Paste your API token: ")
+	var token string
+	if _, err := fmt.Fscan(in, &token); err != nil {
+		return errors.New("no token given")
+	}
+	os.Setenv("DRAW_TOKEN", token)
+	c, err := newClient()
+	if err != nil {
+		return err
+	}
+	if _, err := c.call("GET", "/api/tree", nil); err != nil {
+		return err
+	}
+	path, err := tokenFile()
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	if err := os.WriteFile(path, []byte(token+"\n"), 0o600); err != nil {
+		return err
+	}
+	fmt.Fprintln(out, "Saved to", path)
+	return nil
+}
