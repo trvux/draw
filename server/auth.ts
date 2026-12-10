@@ -5,6 +5,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 
 import { createHandler } from "./api"
 import { serveMcp } from "./mcp"
+import { createRenderer, type Format } from "./render"
 import { createOAuth, publicUrl } from "./oauth"
 import type { Member, Token } from "./types"
 
@@ -20,6 +21,8 @@ export type Config = {
   /** Binary `draw` cho MCP, và địa chỉ server nhìn từ chính nó. */
   bin?: string
   internalUrl?: string
+  /** Đường dẫn Chromium; không có thì /api/render báo chưa cài. */
+  chrome?: string
   verifyHuman?: (token: string, ip: string) => Promise<boolean>
 }
 
@@ -35,7 +38,7 @@ const LOCK_MS = 15 * 60_000
 const NAME = /^[a-z0-9][a-z0-9_-]{1,19}$/
 
 // Token cho CLI chỉ đụng được bản vẽ, không quản lý thành viên hay tạo token mới.
-const TOKEN_PATHS = new Set(["/api/tree", "/api/entry", "/api/file"])
+const TOKEN_PATHS = new Set(["/api/tree", "/api/entry", "/api/file", "/api/render"])
 const digest = (token: string) => createHash("sha256").update(token).digest("hex")
 
 const fail = (status: number, error: string) => Response.json({ error }, { status })
@@ -73,6 +76,7 @@ export async function createApp(data: string, config: Config) {
   const usersPath = join(data, ".users.json")
   const secretPath = join(data, ".secret")
   await mkdir(data, { recursive: true })
+  const render = createRenderer(`${config.internalUrl}/render.html`, config.chrome)
 
   let users = await readJson<(User & { token?: string })[]>(usersPath, [])
   // Bản trước chỉ có một token mỗi người: đưa vào danh sách để token đang dùng vẫn chạy.
@@ -288,6 +292,19 @@ export async function createApp(data: string, config: Config) {
     }
 
     const handle = await store(user.name)
+
+    if (url.pathname === "/api/render" && req.method === "GET") {
+      const format = url.searchParams.get("format") ?? "png"
+      if (format !== "png" && format !== "svg") return fail(400, "format must be png or svg")
+      const file = await handle(new Request(new URL(`/api/file${url.search}`, url)))
+      if (!file.ok) return file
+      try {
+        const out = await render(await file.json(), format as Format)
+        return new Response(out, { headers: { "content-type": format === "png" ? "image/png" : "image/svg+xml" } })
+      } catch (e) {
+        return fail(503, (e as Error).message)
+      }
+    }
     const grows = req.method === "PUT" || req.method === "POST"
     if (grows && !user.admin && (await sizeOf(join(data, "users", user.name))) > QUOTA)
       return fail(507, "Your space is full. Empty the trash or delete drawings.")

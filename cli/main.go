@@ -17,6 +17,8 @@ import (
 
 const usage = `draw put <folder/name> [--force]   draw the diagram read from stdin
 draw get [folder/name]             print a diagram as text, or list drawings
+draw down <folder/name> [-o file] [--format png|svg|excalidraw]
+                                   save a drawing as an image or file (png by default; -o - prints it)
 draw login                         save the API token read from stdin
 
   web "Web app" -> api -> db "Postgres" : SQL
@@ -129,11 +131,23 @@ func list(out io.Writer, entries []entry) {
 
 func run(args []string, in io.Reader, out io.Writer) error {
 	force := false
+	format, output := "png", ""
 	var rest []string
-	for _, a := range args {
-		if a == "--force" {
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; {
+		case a == "--force":
 			force = true
-		} else {
+		case a == "--format" || a == "-o":
+			if i+1 == len(args) {
+				return fmt.Errorf("%s needs a value", a)
+			}
+			i++
+			if a == "-o" {
+				output = args[i]
+			} else {
+				format = args[i]
+			}
+		default:
 			rest = append(rest, a)
 		}
 	}
@@ -175,6 +189,9 @@ func run(args []string, in io.Reader, out io.Writer) error {
 		}
 		fmt.Fprintf(out, "%s/#%s\n", c.base, strings.ReplaceAll(url.QueryEscape(path), "+", "%20"))
 		return nil
+
+	case command == "down" && len(rest) == 2:
+		return down(out, path, format, output)
 
 	case command == "get" && len(rest) <= 2:
 		c, err := newClient()
@@ -238,4 +255,37 @@ func login(in io.Reader, out io.Writer) error {
 	}
 	fmt.Fprintln(out, "Saved to", path)
 	return nil
+}
+
+// down saves a drawing as an image (rendered by the server so it looks like the web) or as the raw file.
+func down(out io.Writer, path, format, output string) error {
+	endpoint, ext := "/api/render?format="+url.QueryEscape(format)+"&path="+url.QueryEscape(path), format
+	switch format {
+	case "png", "svg":
+	case "excalidraw":
+		endpoint = "/api/file?path=" + url.QueryEscape(path)
+	default:
+		return fmt.Errorf("unknown format %q: use png, svg or excalidraw", format)
+	}
+	c, err := newClient()
+	if err != nil {
+		return err
+	}
+	data, err := c.call("GET", endpoint, nil)
+	if err != nil {
+		return err
+	}
+	if output == "-" {
+		_, err = out.Write(data)
+		return err
+	}
+	if output == "" {
+		output = filepath.Base(path) + "." + ext
+	}
+	if err := os.WriteFile(output, data, 0o644); err != nil {
+		return err
+	}
+	abs, err := filepath.Abs(output)
+	fmt.Fprintln(out, abs)
+	return err
 }

@@ -4,6 +4,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
@@ -50,5 +51,43 @@ func TestPut(t *testing.T) {
 	}
 	if _, err := put("a -> b", "--force"); err != nil || len(calls) != 1 {
 		t.Fatalf("--force: %v %v", err, calls)
+	}
+}
+
+func TestDown(t *testing.T) {
+	var asked string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = r.URL.Path + "?" + r.URL.RawQuery
+		io.WriteString(w, "BYTES")
+	}))
+	defer server.Close()
+	t.Setenv("DRAW_URL", server.URL)
+	t.Setenv("DRAW_TOKEN", "x")
+	dir := t.TempDir()
+	t.Chdir(dir)
+
+	var out strings.Builder
+	if err := run([]string{"down", "dự án/a"}, strings.NewReader(""), &out); err != nil {
+		t.Fatal(err)
+	}
+	if want := "/api/render?format=png&path=d%E1%BB%B1+%C3%A1n%2Fa"; asked != want {
+		t.Fatalf("asked %q", asked)
+	}
+	if got, err := os.ReadFile("a.png"); err != nil || string(got) != "BYTES" {
+		t.Fatalf("file %q %v", got, err)
+	}
+	if !strings.HasSuffix(strings.TrimSpace(out.String()), "a.png") {
+		t.Fatalf("it should print the saved path: %q", out.String())
+	}
+
+	out.Reset()
+	if err := run([]string{"down", "a", "--format", "excalidraw", "-o", "-"}, strings.NewReader(""), &out); err != nil {
+		t.Fatal(err)
+	}
+	if asked != "/api/file?path=a" || out.String() != "BYTES" {
+		t.Fatalf("raw file to stdout: %q %q", asked, out.String())
+	}
+	if err := run([]string{"down", "a", "--format", "gif"}, strings.NewReader(""), &out); err == nil {
+		t.Fatal("an unknown format must fail")
 	}
 }

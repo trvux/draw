@@ -53,6 +53,7 @@ END
 
 draw get             # list drawings
 draw get work/auth   # read one back as text, including hand edits
+draw down work/auth  # save work/auth as auth.png (--format svg|excalidraw, -o file, -o - for stdout)
 ```
 
 `put` does not replace an existing drawing unless you add `--force`. Close the drawing in the browser first:

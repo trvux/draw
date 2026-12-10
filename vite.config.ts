@@ -9,6 +9,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), vietnameseFont()],
   optimizeDeps: { rolldownOptions: { plugins: [vietnameseFont()] } },
   define: { "process.env.IS_PREACT": JSON.stringify("false") },
+  build: { rolldownOptions: { input: { main: resolve(import.meta.dirname, "index.html"), render: resolve(import.meta.dirname, "render.html") } } },
   server: { proxy: { "/api": "http://localhost:3000" } },
   resolve: {
     alias: {
