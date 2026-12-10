@@ -6,9 +6,9 @@ About 4 people on one team use it; their emails are not needed.
 Add a user block at the bottom of the sidebar (like ELC, with a menu fitted to draw).
 
 ## Goals / non-goals
-- Goals: a few named accounts sharing one workspace; sign in once per 30 days; bots stopped; current password keeps working.
-- Non-goals: public sign-up, email, private per-user drawings, real-time co-editing.
-- Failure: the site is reachable without a password at any point of the rollout, or one member's autosave silently overwrites another's work.
+- Goals: a few named accounts, each with private drawings; sign in once per 30 days; bots stopped; current password keeps working.
+- Non-goals: public sign-up, email, sharing drawings between members, real-time co-editing.
+- Failure: the site is reachable without a password at any point of the rollout, or one member can read or change another's drawings.
 
 ## Approaches
 1. Google sign-in with an email allowlist: one click, but depends on a Google Cloud OAuth client.
@@ -22,9 +22,9 @@ Add a user block at the bottom of the sidebar (like ELC, with a menu fitted to d
   already on the VPS.
 - Admin invites from the user menu: a one-time link, valid 7 days, where the person picks a username
   and password. Admin can remove a member; a forgotten password means remove and invite again.
-- Everyone sees every project. Only the admin can delete forever.
-- A save carries the version it started from. If someone else saved in between, the server rejects it
-  and the editor says so and offers to reload, keeping a copy of the local changes.
+- Each account has its own projects, drawings and trash in `data/users/<username>/`; the server picks the
+  directory from the session, never from the request. The admin cannot see others' drawings in the app.
+- Drawings that exist today move to `vux`. Removing a member keeps their files on disk.
 - 5 failed attempts per IP in 15 minutes, then wait.
 - Session: signed cookie, HttpOnly, Secure, SameSite=Lax, 30 days. Removing a member ends their session.
 - Every other `/api/*` route needs the cookie. With no account configured the server refuses requests
