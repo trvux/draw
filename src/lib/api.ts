@@ -32,7 +32,7 @@ export const api = {
 }
 
 /** Bản vẽ đang mở gắn hàm lưu vào đây, để lưu xong rồi mới đổi tên/xoá. */
-export const saver = { flush: async () => {} }
+export const saver = { flush: async () => {}, afterExit: () => {} }
 
 export type SaveState = "saved" | "saving" | "error"
 

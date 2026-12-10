@@ -11,9 +11,7 @@ import {
   CommandList,
 } from "@/components/ui/command"
 import type { Node } from "@/lib/api"
-
-const drawings = (nodes: Node[]): Node[] =>
-  nodes.flatMap((node) => (node.children ? drawings(node.children) : [node]))
+import { drawings, parentOf } from "@/lib/paths"
 
 export function SearchDialog({
   open,
@@ -57,7 +55,7 @@ export function SearchDialog({
                 <FileIcon />
                 <span className="truncate">{node.name}</span>
                 <span className="truncate text-muted-foreground">
-                  {node.path.split("/").slice(0, -1).join(" / ")}
+                  {parentOf(node.path)}
                 </span>
               </CommandItem>
             ))}
