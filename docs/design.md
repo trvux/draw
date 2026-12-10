@@ -76,10 +76,17 @@ lucide-react. `size-4` (16) in controls, `size-5` (20) for page-level actions, `
 | Component | Place | Shape |
 |---|---|---|
 | Back bar (arrow, name, save dot) | right of menu button, top row | pill, `--float-size` high |
+| Toolbar (`toolbar.tsx`) | top row, centred | pill; active tool = default (ink) pill button; tooltips show shortcuts |
+| Properties panel (`properties-panel.tsx`) | left column under the top row, 14rem wide | `rounded-xl` container, pill choice buttons, swatches `rounded-lg` |
+| Zoom + history (`zoom-bar.tsx`) | bottom left | two pills |
+| Help | bottom right | circle |
 | Minimap toggle | right of undo/redo, bottom row | circle |
 | Minimap panel | above its toggle | `rounded-xl` |
 
 Layout variables: `--float-size` 2.25rem, `--float-edge` 1rem, `--float-after-menu` 3.5rem, `--float-pill-min` 3.75rem, `--float-after-history` 15rem, `--toolbar-half-width` 275px. Never put an overlay in the left column under the menu button: the menu and properties panel open there.
+
+## Stock Excalidraw UI
+On desktop the stock toolbar, properties panel, zoom/undo bar and help button are hidden by CSS (`body .excalidraw:not(.excalidraw--mobile) :is(...)` in `index.css`) and replaced by the components above, driven by the Excalidraw API. Zoom, undo, redo and help call the hidden stock buttons because the API does not expose them. Phones keep the stock UI. Stroke/background swatches use canvas colours from `src/lib/palette.ts` (same as Excalidraw), not UI tokens.
 
 ## 12. Shadcn first
 Build with `components/ui/` parts (add via the shadcn CLI), then style only through tokens and the classes above. A new look comes from tokens, not per-component overrides.

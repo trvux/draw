@@ -20,6 +20,8 @@ import {
 import { toast } from "sonner"
 
 import { EditorBar } from "@/components/editor-bar"
+import { PropertiesPanel } from "@/components/properties-panel"
+import { HelpButton, ZoomBar } from "@/components/zoom-bar"
 import { Toolbar } from "@/components/toolbar"
 import { Minimap } from "@/components/minimap"
 import { MobileTools } from "@/components/mobile-tools"
@@ -276,6 +278,16 @@ function Editor({
       {/* Thanh công cụ của app: giữa hàng trên, ngang nút menu. Điện thoại vẫn dùng hàng công cụ gốc của Excalidraw. */}
       <div className="pointer-events-none absolute top-(--float-edge) left-1/2 z-3 -translate-x-1/2 group-has-[.excalidraw--mobile]/editor:hidden">
         <Toolbar api={canvas} />
+      </div>
+      {/* Bảng thuộc tính: cột trái, dưới hàng nút menu; menu và bảng mở xuống nên không đè lên nhau. */}
+      <div className="pointer-events-none absolute top-[calc(var(--float-edge)+var(--float-size)+0.75rem)] bottom-[calc(var(--float-edge)+var(--float-size)+0.75rem)] left-(--float-edge) z-3 flex items-start group-has-[.excalidraw--mobile]/editor:hidden">
+        <PropertiesPanel api={canvas} />
+      </div>
+      <div className="pointer-events-none absolute bottom-(--float-edge) left-(--float-edge) z-3 group-has-[.excalidraw--mobile]/editor:hidden">
+        <ZoomBar api={canvas} root={root} />
+      </div>
+      <div className="pointer-events-none absolute right-(--float-edge) bottom-(--float-edge) z-3 group-has-[.excalidraw--mobile]/editor:hidden">
+        <HelpButton root={root} />
       </div>
       {/* Quay lại và tên nằm ngay phải nút menu, trên cùng hàng: menu và bảng thuộc tính của Excalidraw mở xuống dưới nên không bị che.
           Màn hẹp thì tên co lại, còn mỗi nút quay lại. Điện thoại: hàng công cụ trên kín bề ngang nên đảo xuống dưới nút menu. */}
