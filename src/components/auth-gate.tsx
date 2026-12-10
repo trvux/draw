@@ -16,7 +16,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   if (error)
     return (
-      <main className="grid h-svh place-content-center justify-items-center gap-4">
+      <main className="grid h-dvh place-content-center justify-items-center gap-4">
         <p>{error}</p>
         <Button onClick={() => location.reload()}>Try again</Button>
       </main>

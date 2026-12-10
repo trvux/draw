@@ -18,8 +18,10 @@ export function useSearchMorph() {
   const setOpen = useCallback((next: boolean) => {
     const trigger = document.querySelector<HTMLElement>("[data-search-trigger]")
     const onScreen = !!trigger && trigger.getBoundingClientRect().right > 0
+    // Điện thoại: thanh bên là ngăn kéo đang đóng lại, không có nút để biến hình.
     if (
       !onScreen ||
+      window.matchMedia("(max-width: 767px)").matches ||
       !("startViewTransition" in document) ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {

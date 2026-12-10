@@ -212,3 +212,16 @@ body .excalidraw .Toast {
 ::view-transition-new(root) {
   animation-duration: 0.28s;
 }
+
+/* Điện thoại: gợi ý phím tắt ("Hold Cmd…") vô dụng và đè dưới hộp tên bản vẽ. */
+body .excalidraw.excalidraw--mobile .HintViewer {
+  display: none;
+}
+
+/* Cụm Library/khoá/tay nắm là cái "tab" dính mép phải: thành đảo bo đủ bốn góc, thẳng hàng với thanh công cụ. */
+body .excalidraw.excalidraw--mobile .mobile-misc-tools-container {
+  right: 0;
+  border: 0;
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-island);
+}

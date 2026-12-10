@@ -32,7 +32,7 @@ export function ConsentPage() {
   }
 
   return (
-    <main className="grid min-h-svh place-items-center bg-sidebar p-4">
+    <main className="grid min-h-dvh place-items-center bg-sidebar p-4">
       <div className="grid w-full max-w-sm animate-in gap-6 fade-in slide-in-from-bottom-2 duration-300">
         <h1 className="text-center font-hand text-6xl text-primary">draw</h1>
         <Card className="gap-4 p-6">
