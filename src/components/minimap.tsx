@@ -61,10 +61,10 @@ export function Minimap({ editor, dark }: { editor: { current: Api | null }; dar
         ctx.fillRect(Math.min(e.x, e.x + e.width) * k + ox, Math.min(e.y, e.y + e.height) * k + oy, w, h)
       }
       ctx.globalAlpha = 0.16
-      ctx.fillStyle = token("--primary")
+      ctx.fillStyle = token("--brand")
       ctx.fillRect(view.x * k + ox, view.y * k + oy, view.w * k, view.h * k)
       ctx.globalAlpha = 1
-      ctx.strokeStyle = token("--primary")
+      ctx.strokeStyle = token("--brand")
       ctx.lineWidth = 1.5
       ctx.strokeRect(view.x * k + ox, view.y * k + oy, view.w * k, view.h * k)
     }

@@ -184,7 +184,7 @@ export function Library({ tree, view, actions }: { tree: Node[]; view: View; act
                     <button className={`block w-full truncate font-medium ${cover}`} onClick={() => actions.go({ type: "drawing", path: node.path })}>
                       {node.name}
                     </button>
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="truncate font-mono text-xs text-muted-foreground">
                       {view.type === "recent" && parentOf(node.path) ? `${parentOf(node.path)} · ` : ""}
                       {timeAgo(node.updated!)}
                     </p>
