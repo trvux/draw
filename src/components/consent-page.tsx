@@ -43,7 +43,7 @@ export function ConsentPage() {
           ) : (
             app && (
               <>
-                <h2 className="font-heading text-xl font-semibold tracking-tight break-words">
+                <h2 className="font-heading text-xl font-medium tracking-tight break-words">
                   Connect {app.name}?
                 </h2>
                 <p className="text-muted-foreground">

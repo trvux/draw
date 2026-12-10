@@ -64,7 +64,7 @@ function Folder({ node, active, actions }: { node: Node; active: string; actions
           {/* Mũi tên nằm đè lên icon folder, để hàng nào cũng thẳng với Home và Trash. */}
           {children.length > 0 && (
             <CollapsibleTrigger
-              className="absolute top-1.5 left-1.5 grid size-6 place-items-center rounded-md text-muted-foreground opacity-0 group-hover/menu-item:opacity-100 hover:bg-sidebar-accent focus-visible:bg-sidebar focus-visible:opacity-100 max-md:opacity-100"
+              className="absolute top-1.5 left-1.5 grid size-6 place-items-center rounded-lg text-muted-foreground opacity-0 group-hover/menu-item:opacity-100 hover:bg-sidebar-accent focus-visible:bg-sidebar focus-visible:opacity-100 max-md:opacity-100"
               aria-label={`Expand ${node.name}`}
             >
               <ChevronRightIcon className={`size-3.5 transition-transform ${open ? "rotate-90" : ""}`} />
