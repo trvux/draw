@@ -2,17 +2,20 @@ services:
   app:
     image: ghcr.io/trvux/draw:latest
     restart: unless-stopped
+    environment: &settings
+      PASSWORD_HASH: ${PASSWORD_HASH}
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
     volumes: [data:/data]
   staging:
     image: ghcr.io/trvux/draw:staging
     restart: unless-stopped
+    environment: *settings
     volumes: [staging-data:/data]
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
     ports: ["80:80", "443:443", "443:443/udp"]
-    environment:
-      PASSWORD_HASH: ${PASSWORD_HASH}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy:/data

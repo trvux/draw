@@ -1,8 +1,5 @@
 (site) {
 	encode zstd gzip
-	basic_auth {
-		vux {$PASSWORD_HASH}
-	}
 	reverse_proxy {args[0]}:3000
 }
 

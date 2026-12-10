@@ -4,6 +4,7 @@ import { FolderInputIcon, FolderPlusIcon, PencilIcon, Trash2Icon } from "lucide-
 import { toast } from "sonner"
 
 import { AppSidebar } from "@/components/app-sidebar"
+import { MembersDialog } from "@/components/members-dialog"
 import { Library } from "@/components/library"
 import { NameDialog, type NameRequest } from "@/components/name-dialog"
 import { SearchDialog } from "@/components/search-dialog"
@@ -26,8 +27,9 @@ export function App() {
   const [view, setView] = useState<View>(() => parseHash(location.hash))
   const [naming, setNaming] = useState<NameRequest | null>(null)
   const [trashOpen, setTrashOpen] = useState(false)
+  const [membersOpen, setMembersOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useSearchMorph()
-  const { theme, setTheme } = useTheme()
+  const { theme } = useTheme()
   const dark =
     theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches)
 
@@ -191,9 +193,8 @@ export function App() {
               tree={tree}
               view={view}
               actions={actions}
-              dark={dark}
-              onToggleTheme={() => setTheme(dark ? "light" : "dark")}
               onOpenTrash={() => setTrashOpen(true)}
+              onOpenMembers={() => setMembersOpen(true)}
               onSearch={() => setSearchOpen(true)}
               searching={searchOpen}
             />
@@ -213,6 +214,7 @@ export function App() {
             )
           }
         />
+        <MembersDialog open={membersOpen} onClose={() => setMembersOpen(false)} />
         <NameDialog request={naming} onClose={() => setNaming(null)} />
         <TrashDialog open={trashOpen} onClose={() => setTrashOpen(false)} onRestored={refresh} />
         {/* Trong khung vẽ, góc đó có nút trợ giúp (máy tính) và thanh công cụ (điện thoại). */}
