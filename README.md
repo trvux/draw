@@ -1,21 +1,22 @@
-# React + TypeScript + Vite + shadcn/ui
+# draw
 
-This is a template for a new Vite project with React, TypeScript, and shadcn/ui.
+Excalidraw tự host, có project/folder. Mỗi bản vẽ là một file `.excalidraw` trên server.
 
-## Adding components
+## Chạy local
 
-To add components to your app, run the following command:
-
-```bash
-npx shadcn@latest add button
+```sh
+bun install
+bun run server   # API ở :3000
+bun run dev      # giao diện
 ```
 
-This will place the ui components in the `src/components` directory.
+## Quy trình
 
-## Using components
+issue → branch → PR → CI xanh → squash merge vào `main`.
 
-To use the components in your app, import them as follows:
+| Sự kiện | Kết quả |
+|---|---|
+| Merge vào `main` | image `:staging`, lên draw-staging.phren.dev |
+| Publish release `vX.Y.Z` | image `:latest`, lên draw.phren.dev |
 
-```tsx
-import { Button } from "@/components/ui/button"
-```
+Server tự kéo image mới mỗi phút (`deploy/`). Rollback: sửa tag trong `compose.yml` thành phiên bản cũ.

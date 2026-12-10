@@ -1,0 +1,22 @@
+services:
+  app:
+    image: ghcr.io/trvux/draw:latest
+    restart: unless-stopped
+    volumes: [data:/data]
+  staging:
+    image: ghcr.io/trvux/draw:staging
+    restart: unless-stopped
+    volumes: [staging-data:/data]
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      PASSWORD_HASH: ${PASSWORD_HASH}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+volumes:
+  data:
+  staging-data:
+  caddy:

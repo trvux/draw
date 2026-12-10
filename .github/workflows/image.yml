@@ -1,0 +1,28 @@
+# merge vào main -> image :staging, publish release -> image :latest. VPS tự kéo về.
+name: Image
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          tags: ${{ github.event_name == 'release' && format('ghcr.io/{0}:latest,ghcr.io/{0}:{1}', github.repository, github.event.release.tag_name) || format('ghcr.io/{0}:staging', github.repository) }}

@@ -1,0 +1,15 @@
+(site) {
+	encode zstd gzip
+	basic_auth {
+		vux {$PASSWORD_HASH}
+	}
+	reverse_proxy {args[0]}:3000
+}
+
+draw.phren.dev {
+	import site app
+}
+
+draw-staging.phren.dev {
+	import site staging
+}
