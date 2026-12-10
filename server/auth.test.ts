@@ -80,6 +80,30 @@ test("locks an address after five wrong passwords", async () => {
   expect((await call("POST", "/api/login", wrong, "", "3.3.3.3")).status).toBe(429)
 })
 
+test("an API token reaches drawings and nothing else", async () => {
+  const create = async () =>
+    ((await (await call("POST", "/api/token", {}, admin)).json()) as { token: string }).token
+  const bearer = (method: string, url: string, token: string, body?: unknown) =>
+    app(
+      new Request("http://x" + url, {
+        method,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        headers: { authorization: `Bearer ${token}` },
+      })
+    )
+  expect((await call("POST", "/api/token", {})).status).toBe(401)
+  const token = await create()
+  expect((await bearer("GET", "/api/tree", token)).status).toBe(200)
+  expect((await bearer("POST", "/api/entry", token, { path: "a/b" })).status).toBe(200)
+  expect((await bearer("GET", "/api/tree", token + "x")).status).toBe(401)
+  expect((await bearer("GET", "/api/members", token)).status).toBe(401)
+  expect((await bearer("POST", "/api/token", token, {})).status).toBe(401)
+  expect((await bearer("GET", "/api/trash", token)).status).toBe(401)
+  await create()
+  expect((await bearer("GET", "/api/tree", token)).status).toBe(401)
+  await bearer("DELETE", "/api/entry?path=a", token)
+})
+
 test("changing the admin password ends old sessions", async () => {
   app = await createApp(dir, { passwordHash: await Bun.password.hash("new-admin-pass") })
   expect((await call("GET", "/api/tree", undefined, admin)).status).toBe(401)

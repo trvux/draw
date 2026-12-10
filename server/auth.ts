@@ -1,12 +1,12 @@
 // Đăng nhập, đăng ký, và chia kho: mỗi người một thư mục data/users/<tên>.
 import { mkdir, readdir, rename, stat } from "node:fs/promises"
 import { join } from "node:path"
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 
 import { createHandler } from "./api"
 import type { Member } from "./types"
 
-type User = { name: string; admin: boolean; hash?: string }
+type User = { name: string; admin: boolean; hash?: string; token?: string }
 
 export type Config = {
   /** Mật khẩu của admin (bcrypt), đặt bằng deploy/set-password. */
@@ -26,6 +26,10 @@ const QUOTA = 200 * 1024 * 1024
 const TRIES = 5
 const LOCK_MS = 15 * 60_000
 const NAME = /^[a-z0-9][a-z0-9_-]{1,19}$/
+
+// Token cho CLI chỉ đụng được bản vẽ, không quản lý thành viên hay tạo token mới.
+const TOKEN_PATHS = new Set(["/api/tree", "/api/entry", "/api/file"])
+const digest = (token: string) => createHash("sha256").update(token).digest("hex")
 
 const fail = (status: number, error: string) => Response.json({ error }, { status })
 
@@ -87,6 +91,13 @@ export async function createApp(data: string, config: Config) {
     const expected = Buffer.from(sign(user, Number(expires)))
     const given = Buffer.from(mac)
     if (given.length === expected.length && timingSafeEqual(given, expected)) return user
+  }
+
+  function tokenUser(req: Request): User | undefined {
+    const token = /^Bearer (\S+)$/.exec(req.headers.get("authorization") ?? "")?.[1]
+    if (!token) return
+    const hashed = digest(token)
+    return users.find((u) => u.token === hashed)
   }
 
   const cookie = (req: Request, value: string, maxAge: number) =>
@@ -190,10 +201,19 @@ export async function createApp(data: string, config: Config) {
       }
     }
 
-    if (!me) return fail(401, "Sign in required")
+    const user = me ?? (TOKEN_PATHS.has(url.pathname) ? tokenUser(req) : undefined)
+    if (!user) return fail(401, "Sign in required")
+
+    // Mỗi người một token, chỉ hiện đúng một lần; tạo cái mới là cái cũ hết hiệu lực.
+    if (`${req.method} ${url.pathname}` === "POST /api/token") {
+      const token = `draw_${randomBytes(24).toString("base64url")}`
+      users = users.map((u) => (u.name === user.name ? { ...u, token: digest(token) } : u))
+      await writeJson(usersPath, users)
+      return Response.json({ token })
+    }
 
     if (url.pathname === "/api/members") {
-      if (!me.admin) return fail(403, "Only the admin can manage members")
+      if (!user.admin) return fail(403, "Only the admin can manage members")
       switch (`${req.method} ${url.pathname}`) {
         case "GET /api/members":
           return Response.json(users.map(({ name, admin }): Member => ({ name, admin })))
@@ -212,9 +232,9 @@ export async function createApp(data: string, config: Config) {
       return fail(404, "Not found")
     }
 
-    const handle = await store(me.name)
+    const handle = await store(user.name)
     const grows = req.method === "PUT" || req.method === "POST"
-    if (grows && !me.admin && (await sizeOf(join(data, "users", me.name))) > QUOTA)
+    if (grows && !user.admin && (await sizeOf(join(data, "users", user.name))) > QUOTA)
       return fail(507, "Your space is full. Empty the trash or delete drawings.")
     return handle(req)
   }
