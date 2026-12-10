@@ -14,9 +14,8 @@
 
 @theme inline {
     /* Độ nổi lấy nguyên từ Excalidraw: "đảo" cho mọi thứ nổi, "modal" cho hộp thoại. */
-    --shadow-island: 0 0 1px rgb(0 0 0 / 0.17), 0 0 3px rgb(0 0 0 / 0.08), 0 7px 14px rgb(0 0 0 / 0.05);
-    --shadow-modal: 0 100px 80px rgb(0 0 0 / 0.07), 0 42px 33px rgb(0 0 0 / 0.05), 0 22px 18px rgb(0 0 0 / 0.04),
-        0 13px 10px rgb(0 0 0 / 0.035), 0 7px 5px rgb(0 0 0 / 0.028), 0 3px 2px rgb(0 0 0 / 0.02);
+    --shadow-island: 0 0 0 1px var(--border), 0 1px 2px rgb(0 0 0 / 0.06);
+    --shadow-modal: 0 0 0 1px var(--border), 0 16px 40px rgb(0 0 0 / 0.14);
     --font-hand: 'Draw Hand', cursive;
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
@@ -58,32 +57,32 @@
 /* Màu và bo góc theo design token của Excalidraw; font Geist vì có tiếng Việt. */
 :root {
     --background: #ffffff;
-    --foreground: #1b1b1f;
+    --foreground: #09090b;
     --card: #ffffff;
-    --card-foreground: #1b1b1f;
+    --card-foreground: #09090b;
     --popover: #ffffff;
-    --popover-foreground: #1b1b1f;
-    --primary: #6965db;
-    --primary-foreground: #ffffff;
-    --secondary: #f1f0ff;
-    --secondary-foreground: #1b1b1f;
-    --muted: #ececf4;
-    --muted-foreground: #5c5c66;
-    --accent: #f1f0ff;
-    --accent-foreground: #1b1b1f;
-    --destructive: #c83c37;
-    --border: #e3e2ee;
-    --input: #e3e2ee;
-    --ring: #6965db;
-    --sidebar: #f7f7fb;
-    --sidebar-foreground: #1b1b1f;
-    --sidebar-primary: #6965db;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #e0dfff;
-    --sidebar-accent-foreground: #030064;
-    --sidebar-border: #e3e2ee;
-    --sidebar-ring: #6965db;
-    --radius: 0.5rem;
+    --popover-foreground: #09090b;
+    --primary: #18181b;
+    --primary-foreground: #fafafa;
+    --secondary: #f4f4f5;
+    --secondary-foreground: #18181b;
+    --muted: #f4f4f5;
+    --muted-foreground: #71717a;
+    --accent: #f4f4f5;
+    --accent-foreground: #18181b;
+    --destructive: #dc2626;
+    --border: #e4e4e7;
+    --input: #e4e4e7;
+    --ring: #a1a1aa;
+    --sidebar: #fafafa;
+    --sidebar-foreground: #09090b;
+    --sidebar-primary: #18181b;
+    --sidebar-primary-foreground: #fafafa;
+    --sidebar-accent: #f4f4f5;
+    --sidebar-accent-foreground: #18181b;
+    --sidebar-border: #e4e4e7;
+    --sidebar-ring: #a1a1aa;
+    --radius: 0.625rem;
     /* Điều khiển nổi trong khung vẽ (xem docs/design.md). Số đo theo giao diện của Excalidraw. */
     --float-size: 2.25rem;
     --float-edge: 1rem;
@@ -94,32 +93,32 @@
 }
 
 .dark {
-    --background: #121212;
-    --foreground: #e3e3e8;
-    --card: #232329;
-    --card-foreground: #e3e3e8;
-    --popover: #232329;
-    --popover-foreground: #e3e3e8;
-    --primary: #a8a5ff;
-    --primary-foreground: #121212;
-    --secondary: #34323f;
-    --secondary-foreground: #e3e3e8;
-    --muted: #232329;
-    --muted-foreground: #a6a6b0;
-    --accent: #34323f;
-    --accent-foreground: #e3e3e8;
-    --destructive: #ffa8a5;
-    --border: #46464f;
-    --input: #46464f;
-    --ring: #a8a5ff;
-    --sidebar: #1b1b1f;
-    --sidebar-foreground: #e3e3e8;
-    --sidebar-primary: #a8a5ff;
-    --sidebar-primary-foreground: #121212;
-    --sidebar-accent: #403e6a;
-    --sidebar-accent-foreground: #e0dfff;
-    --sidebar-border: #46464f;
-    --sidebar-ring: #a8a5ff;
+    --background: #09090b;
+    --foreground: #fafafa;
+    --card: #18181b;
+    --card-foreground: #fafafa;
+    --popover: #18181b;
+    --popover-foreground: #fafafa;
+    --primary: #fafafa;
+    --primary-foreground: #18181b;
+    --secondary: #27272a;
+    --secondary-foreground: #fafafa;
+    --muted: #27272a;
+    --muted-foreground: #a1a1aa;
+    --accent: #27272a;
+    --accent-foreground: #fafafa;
+    --destructive: #f87171;
+    --border: #27272a;
+    --input: #3f3f46;
+    --ring: #71717a;
+    --sidebar: #0f0f12;
+    --sidebar-foreground: #fafafa;
+    --sidebar-primary: #fafafa;
+    --sidebar-primary-foreground: #18181b;
+    --sidebar-accent: #27272a;
+    --sidebar-accent-foreground: #fafafa;
+    --sidebar-border: #27272a;
+    --sidebar-ring: #71717a;
 }
 
 @layer base {
@@ -135,6 +134,36 @@
   html {
     @apply font-sans;
     }
+}
+
+/* Giao diện của Excalidraw lấy màu, bo góc và độ nổi từ token của app (sáng và tối đều theo). */
+body .excalidraw,
+body .excalidraw.theme--dark {
+    --island-bg-color: var(--popover);
+    --popup-bg-color: var(--popover);
+    --popup-secondary-bg-color: var(--muted);
+    --input-bg-color: var(--background);
+    --default-border-color: var(--border);
+    --shadow-island: 0 0 0 1px var(--border), 0 1px 2px rgb(0 0 0 / 0.06);
+    --color-primary: var(--primary);
+    --color-primary-darker: var(--primary);
+    --color-primary-darkest: var(--primary);
+    --color-primary-hover: var(--primary);
+    --color-primary-light: var(--accent);
+    --color-primary-light-darker: var(--muted);
+    --color-surface-high: var(--accent);
+    --color-surface-primary-container: color-mix(in oklab, var(--foreground) 12%, var(--background));
+    --color-on-primary-container: var(--foreground);
+    --color-brand-hover: var(--primary);
+    --color-slider-track: var(--border);
+    --color-surface-mid: var(--muted);
+    --color-surface-low: var(--muted);
+    --button-hover-bg: var(--accent);
+    --button-active-bg: var(--accent);
+    --button-gray-1: var(--muted);
+    --button-gray-2: var(--border);
+    --border-radius-md: calc(var(--radius) * 0.8);
+    --border-radius-lg: var(--radius);
 }
 
 /* Giao diện của Excalidraw dùng chung font với app. */
