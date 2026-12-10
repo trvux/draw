@@ -35,7 +35,7 @@ export function EditorBar({
   const back = `Back to ${parentOf(path) || "Home"}`
   return (
     <div
-      className={`pointer-events-auto flex h-9 min-w-0 items-center rounded-lg bg-popover font-sans text-popover-foreground shadow-island ${className}`}
+      className={`pointer-events-auto flex h-(--float-size) min-w-0 items-center rounded-lg bg-popover font-sans text-popover-foreground shadow-island ${className}`}
     >
       <Button variant="ghost" size="icon" title={back} aria-label={back} onClick={onBack}>
         <ArrowLeftIcon />

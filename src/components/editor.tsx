@@ -274,7 +274,7 @@ function Editor({
         path={path}
         onBack={onBack}
         onRename={onRename}
-        className="absolute! top-[calc(1rem+env(safe-area-inset-top))] left-[calc(3.75rem+env(safe-area-inset-left))] z-3 max-w-[max(3.75rem,calc(50%-305px-3.75rem))] overflow-hidden group-has-[.excalidraw--mobile]/editor:top-[calc(4.5rem+env(safe-area-inset-top))] group-has-[.excalidraw--mobile]/editor:left-[calc(0.75rem+env(safe-area-inset-left))] group-has-[.excalidraw--mobile]/editor:max-w-[calc(100%-5.5rem)]"
+        className="absolute! top-[calc(var(--float-edge)+env(safe-area-inset-top))] left-[calc(var(--float-after-menu)+env(safe-area-inset-left))] z-3 max-w-[max(var(--float-after-menu),calc(50%-var(--toolbar-half-width)-var(--float-after-menu)))] overflow-hidden group-has-[.excalidraw--mobile]/editor:top-[calc(4.5rem+env(safe-area-inset-top))] group-has-[.excalidraw--mobile]/editor:left-[calc(0.75rem+env(safe-area-inset-left))] group-has-[.excalidraw--mobile]/editor:max-w-[calc(100%-5.5rem)]"
       >
         {/* Điện thoại: menu, undo, redo thay thanh đáy của Excalidraw. */}
         <div className="hidden group-has-[.excalidraw--mobile]/editor:contents">
