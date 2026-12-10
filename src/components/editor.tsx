@@ -210,17 +210,6 @@ function Editor({
         theme={dark ? "dark" : "light"}
         name={name}
         UIOptions={{ canvasActions: { saveToActiveFile: false } }}
-        renderTopRightUI={(mobile) =>
-          mobile ? null : (
-            // Màn vừa: bỏ tên cho khỏi đẩy nút Library ra ngoài.
-            <EditorBar
-              path={path}
-              onBack={onBack}
-              onRename={onRename}
-              className="max-lg:[&_.drawing-name]:hidden"
-            />
-          )
-        }
         onChange={(...change) => {
           // onChange bắn cả khi chỉ rê chuột hay cuộn: bỏ qua nếu nội dung không đổi.
           const [elements, appState, files] = change
@@ -263,12 +252,13 @@ function Editor({
           <MainMenu.DefaultItems.ChangeCanvasBackground />
         </MainMenu>
       </Excalidraw>
-      {/* Điện thoại: hàng trên đã kín công cụ, nên đảo nằm ngay bên dưới. */}
+      {/* Quay lại và tên nằm góc trái, ngay dưới nút menu: cùng phía với thanh bên, khỏi kéo chuột sang phải.
+          Điện thoại: hàng công cụ trên kín bề ngang nên đảo xuống thấp hơn một chút. */}
       <EditorBar
         path={path}
         onBack={onBack}
         onRename={onRename}
-        className="absolute! top-[calc(4.5rem+env(safe-area-inset-top))] left-[calc(0.75rem+env(safe-area-inset-left))] z-5 hidden! max-w-[calc(100%-5.5rem)] group-has-[.excalidraw--mobile]/editor:flex!"
+        className="absolute! top-[calc(3.75rem+env(safe-area-inset-top))] left-[calc(0.75rem+env(safe-area-inset-left))] z-5 max-w-[calc(100%-5.5rem)] group-has-[.excalidraw--mobile]/editor:top-[calc(4.5rem+env(safe-area-inset-top))]"
       />
     </div>
   )
