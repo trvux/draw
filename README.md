@@ -58,6 +58,7 @@ api -> db "Postgres" : SQL
 END
 draw get             # list drawings
 draw get work/auth   # read one back as text, including hand edits
+draw rm work/old     # move a drawing or folder to the trash (restore it from the app)
 draw down work/auth  # save as auth.png (--format svg|excalidraw, -o file, -o - for stdout)
 ```
 
