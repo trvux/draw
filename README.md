@@ -40,47 +40,69 @@ To try it locally: `bun run build && ./scripts/serve-local.sh` (test password in
 
 ## Command line
 
-Draw box-and-arrow diagrams from a few lines of text, made for LLMs and scripts.
+Made for LLMs and scripts: every command reads stdin and prints a link or a file path.
 
 ```sh
 cd cli && go build -o ~/.local/bin/draw .
 draw login   # paste a token from the account menu → Connect apps
+```
 
+`DRAW_URL` points the commands at another server. `put` does not replace an existing drawing unless you add `--force`; close the drawing in the browser first, an open editor saves over it.
+
+### Diagrams from text
+
+```sh
 draw put work/auth <<'END'
 web "Web app" -> api : HTTPS
 api -> db "Postgres" : SQL
 END
-
 draw get             # list drawings
 draw get work/auth   # read one back as text, including hand edits
-draw down work/auth  # save work/auth as auth.png (--format svg|excalidraw, -o file, -o - for stdout)
-draw anim < story.anim      # physics animation: layers, rigid bodies (mass, friction, bounce), ropes, camera -> mp4
-draw anim --check < story.anim   # only simulate: prints where each body is every 0.5 s, to tune timing before rendering
-draw video a b c            # several drawings become scenes, one per drawing
-draw video a b c --tween 14  # + 14 moving frames between scenes of the same structure (smooth motion)
-# tween also morphs strokes with the same number of points (a web pivots on its anchor, limbs change pose)
-# --ease smooth curves the motion through the scenes (speed stays continuous); --fps 5-30; use ... r30 turns a stamped figure
-# in pen: "use folder/name x,y [r30]" stamps another drawing (draw a figure once, reuse it)
-draw pen b --base a          # a new drawing that starts as a copy of a (shared background)
-draw video work/auth # make auth.mp4 that reveals the drawing step by step (--step 0.8, -o file)
+draw down work/auth  # save as auth.png (--format svg|excalidraw, -o file, -o - for stdout)
+```
 
-# Freehand: strokes are SVG path data (f#rrggbb fills a closed one); text, box and arrow take x,y numbers.
+### Drawing by hand: `pen`
+
+One instruction per line, coordinates relative to `--at x,y` (default: free space right of the content).
+
+| Line | Draws |
+|---|---|
+| `#e03131 w3 f#ffd8a8 M10 10 C20 0 40 0 50 10 Z` | freehand stroke from SVG path data (colour, width, fill optional) |
+| `box 10,10 200,80 f#d3f9d8` | rectangle x,y,width,height |
+| `ellipse 60,40 30,20` / `circle 60,40 25` | centre and radii |
+| `arrow 10,10 120,60` | arrow |
+| `text 40,200 "Hello" 24 #1971c2` | text: x,y, size, colour |
+| `use folder/name 40,60 r30` | stamp another drawing, turned 30 degrees: draw a figure once, reuse it |
+
+Any line also takes `o40` (opacity 1-100), `h#ffd8a8` (hatched fill instead of solid) and `r0` (roughness 0-2: clean to sketchy). Depth comes from layering: a base fill, a darker shape at `o40` for shadow, a lighter one for the highlight, then hatching for texture.
+
+```sh
 draw pen pets/cat <<'END'
-#1e1e1e w3 M60 120 C60 60 140 60 140 120 C140 170 60 170 60 120 Z
-text 70,190 "meow" 28 #e03131
+circle 100,120 50 f#ffd8a8
+circle 100,120 50 h#f08c00 o40 r0
+text 70,200 "meow" 28 #e03131
 END
+draw pen b --base a   # a new drawing that starts as a copy of a (shared background)
+```
 
-# Explain an image: put it on the canvas, then annotate in its own coordinates.
-draw img notes/code ./screenshot.png
-draw pen notes/code --at image <<'END'
+### Explain an image
+
+```sh
+draw img notes/code ./screenshot.png          # put it on the canvas
+draw pen notes/code --at image <<'END'        # annotate in the image's own coordinates
 box 20,40 300,24 #e03131
 arrow 340,52 420,90 #e03131
 text 430,90 "this loop is O(n²)" 20 #e03131
 END
 ```
 
-`put` does not replace an existing drawing unless you add `--force`. Close the drawing in the browser first:
-an open editor saves over it. `DRAW_URL` points the command at another server.
+### Video and animation
+
+`draw video a b c` turns drawings into scenes of an mp4 (`--tween N` morphs between scenes of the same structure, `--ease smooth`, `--fps`); `draw video a` reveals one drawing step by step.
+
+`draw anim < story.anim` simulates real physics (Rapier, fixed step, deterministic) and composites layers into an mp4. `--check` only simulates and prints where each body is every 0.5 s, to tune timing before rendering. The script (see `draw` usage and `skills/anim`) has layers with parallax, rigid bodies (density, friction, bounce), ground and walls, ropes, pins with motors, springs, kinematic platforms, timed events and a camera. `repeat`, `seed` and `{expressions}` generate many objects from a few lines.
+
+Limits: script 64 KB, 1920x1080, 60 s and 1800 frames, 300 bodies, 300 joints, 5000 lines after `repeat`. A 1080p 60 fps 5 s scene with 40 bodies renders in about 13 s on the production server.
 
 ## MCP
 

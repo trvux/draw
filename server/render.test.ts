@@ -99,3 +99,23 @@ at 2 move plat -100,0`)
   expect(crate[59]!.x).toBeGreaterThan(150) // rode along
   expect(plat[89]!.x).toBeLessThan(plat[59]!.x) // reversed after the move event
 }, 60_000)
+
+real("a generative script (repeat, rand, kinematic) renders to one valid IVF file", async () => {
+  const render = createRenderer(`http://127.0.0.1:${site.port}/render.html`, chrome)
+  const box = (w: number, h: number) => ({ ...scene.elements[0]!, x: 0, y: 0, width: w, height: h })
+  const spec = parseAnim(`size 320,240
+fps 30
+time 1
+seed 4
+layer bg = a/bg
+ground 220
+body lift = a/lift at 160,200 kinematic vel 40,0
+repeat 12 as i
+  body b{i} = a/b at {30+i*20},{-20-i*15} circle restitution {rand(0.2,0.8)}
+end`)
+  const out = await render.anim(spec, { "a/bg": { elements: [box(320, 240)] }, "a/lift": { elements: [box(120, 10)] }, "a/b": { elements: [box(16, 16)] } })
+  expect(Array.isArray(out)).toBe(false)
+  const ivf = new Uint8Array(await (out as Blob).arrayBuffer())
+  expect(Buffer.from(ivf.slice(0, 4)).toString()).toBe("DKIF")
+  expect(new DataView(ivf.buffer).getUint32(24, true)).toBe(30)
+}, 60_000)
