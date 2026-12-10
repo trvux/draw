@@ -3,8 +3,11 @@
 Source of truth is `src/index.css` (tokens) and `src/components/ui/` (shadcn, style radix-nova). This page says how to use them. UI text is English.
 
 ## Tokens
-- **Colour:** semantic variables only (`bg-popover`, `text-muted-foreground`, `bg-primary`…), never hex in components. Light and dark are both defined in `:root` and `.dark`. Palette is neutral zinc (shadcn style): primary is near-black in light and near-white in dark. No brand colour yet; only the canvas selection frame stays violet (drawn by Excalidraw).
-- **Radius:** `--radius` (0.625rem); use `rounded-lg` for controls and cards, `rounded-full` for avatars and dots.
+- **Colour:** four base variables (`--paper`, `--surface`, `--ink`, `--brand`) set in `:root` and `.dark`. Every shadcn token (`--border`, `--muted`, `--accent`…) is a `color-mix` of ink over surface/paper, so changing a base changes everything, light and dark. Use semantic classes (`bg-popover`, `text-muted-foreground`), never hex. Learned from Rex's theme (mechanism, not surface; see ELC `PRINCIPLES.md`).
+- **Accent:** `--brand` `#ff8b5d` (orange). Small and rare: text selection, caret, canvas selection frame, minimap viewport. Never a button fill.
+- **Two-tone text:** hierarchy by `text-foreground` vs `text-muted-foreground`, not by bold.
+- **Shape:** buttons and chips are pills (`rounded-full`); cards and popovers use `--radius` (0.875rem).
+- **Mono:** metadata (times, paths, codes) uses `font-mono` (JetBrains Mono).
 - **Elevation:** a 1 px border ring plus a faint drop, not blurred shadows. `shadow-island` for anything floating on the canvas or a popover; `shadow-modal` for dialogs. Nothing else casts a shadow.
 - **Excalidraw's own UI** (toolbar, menu, properties panel) is themed by the block `body .excalidraw` in `src/index.css`, which maps its variables to our tokens. Change a token and both follow. Active states use a neutral tint (`--color-surface-primary-container`).
 - **Type:** Geist Variable (has Vietnamese). `font-hand` (Excalifont) only for the app name and empty-state titles. Canvas overlays set `font-sans` because they sit inside Excalidraw's own font scope.
