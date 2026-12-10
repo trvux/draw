@@ -20,3 +20,7 @@ issue → branch → PR → CI xanh → squash merge vào `main`.
 | Publish release `vX.Y.Z` | image `:latest`, lên draw.phren.dev |
 
 Server tự kéo image mới mỗi phút (`deploy/`). Rollback: sửa tag trong `compose.yml` thành phiên bản cũ.
+
+## Chữ tiếng Việt
+
+Excalifont thiếu 92 chữ tiếng Việt. `scripts/vietnamese-font.py` ghép chúng từ chính nét của Excalifont (font gốc © Excalidraw, giấy phép OFL), kiểm tra không dấu nào chồng lấn, rồi sinh `public/vi/excalifont-vi.woff2`.
