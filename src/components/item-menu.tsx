@@ -2,12 +2,12 @@ import { FolderPlusIcon, PencilIcon, SquarePenIcon, Trash2Icon } from "lucide-re
 import type { ReactNode } from "react"
 
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+  ResponsiveMenu,
+  ResponsiveMenuContent,
+  ResponsiveMenuItem,
+  ResponsiveMenuSeparator,
+  ResponsiveMenuTrigger,
+} from "@/components/ui/responsive-menu"
 import type { Node } from "@/lib/api"
 import type { Actions } from "@/lib/actions"
 
@@ -22,27 +22,27 @@ export function ItemMenu({
   children: ReactNode
 }) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-44">
+    <ResponsiveMenu>
+      <ResponsiveMenuTrigger asChild>{children}</ResponsiveMenuTrigger>
+      <ResponsiveMenuContent title={node.path} align="start" className="w-44">
         {node.children && (
           <>
-            <DropdownMenuItem onSelect={() => actions.newDrawing(node.path)}>
+            <ResponsiveMenuItem onSelect={() => actions.newDrawing(node.path)}>
               <SquarePenIcon /> New drawing
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => actions.newFolder(node.path)}>
+            </ResponsiveMenuItem>
+            <ResponsiveMenuItem onSelect={() => actions.newFolder(node.path)}>
               <FolderPlusIcon /> New folder
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
+            </ResponsiveMenuItem>
+            <ResponsiveMenuSeparator />
           </>
         )}
-        <DropdownMenuItem onSelect={() => actions.rename(node.path)}>
+        <ResponsiveMenuItem onSelect={() => actions.rename(node.path)}>
           <PencilIcon /> Rename
-        </DropdownMenuItem>
-        <DropdownMenuItem variant="destructive" onSelect={() => actions.remove(node.path)}>
+        </ResponsiveMenuItem>
+        <ResponsiveMenuItem variant="destructive" onSelect={() => actions.remove(node.path)}>
           <Trash2Icon /> Move to trash
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </ResponsiveMenuItem>
+      </ResponsiveMenuContent>
+    </ResponsiveMenu>
   )
 }

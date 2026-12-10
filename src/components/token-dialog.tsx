@@ -4,12 +4,12 @@ import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import { Input } from "@/components/ui/input"
 import { api, type Token } from "@/lib/api"
 import { timeAgo } from "@/lib/paths"
@@ -58,15 +58,15 @@ export function TokenDialog({ open, onClose }: { open: boolean; onClose: () => v
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && close()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Connect apps</DialogTitle>
-          <DialogDescription>
+    <ResponsiveDialog open={open} onOpenChange={(next) => !next && close()}>
+      <ResponsiveDialogContent>
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>Connect apps</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
             Add the server URL to an AI app, then press Allow when it opens this site. Apps that cannot sign
             in, and the draw command line, need a token.
-          </DialogDescription>
-        </DialogHeader>
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         <Copyable label="MCP server URL" value={`${location.origin}/mcp`} />
         {token && <Copyable label="New token, shown only once" value={token} />}
         <form className="flex gap-2" onSubmit={create}>
@@ -99,7 +99,7 @@ export function TokenDialog({ open, onClose }: { open: boolean; onClose: () => v
             ))}
           </ul>
         )}
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
