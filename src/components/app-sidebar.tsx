@@ -116,7 +116,7 @@ export function AppSidebar({
 
   return (
     <Sidebar>
-      <SidebarHeader className="gap-3 p-3">
+      <SidebarHeader className="gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))]">
         <span className="px-2.5 font-hand text-3xl leading-9 text-primary">draw</span>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -163,7 +163,7 @@ export function AppSidebar({
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="p-3">
+      <SidebarFooter className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))]">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton onClick={done(onOpenTrash)}>

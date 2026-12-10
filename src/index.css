@@ -221,7 +221,26 @@ body .excalidraw.excalidraw--mobile .HintViewer {
 /* Cụm Library/khoá/tay nắm là cái "tab" dính mép phải: thành đảo bo đủ bốn góc, thẳng hàng với thanh công cụ. */
 body .excalidraw.excalidraw--mobile .mobile-misc-tools-container {
   right: 0;
+  top: calc(5rem - var(--editor-container-padding) + env(safe-area-inset-top));
   border: 0;
   border-radius: var(--border-radius-lg);
   box-shadow: var(--shadow-island);
+  padding: 2px;
+  gap: 2px;
+}
+/* Ba ô cùng cỡ, cùng bo góc: ô đang chọn (Library hoặc tay nắm) khít trong đảo, không vuông, không hụt mép. */
+body .excalidraw.excalidraw--mobile .mobile-misc-tools-container :is(.ToolIcon, .ToolIcon__icon, .default-sidebar-trigger, .sidebar-trigger__label-element) {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: calc(var(--border-radius-lg) - 2px);
+}
+body .excalidraw.excalidraw--mobile .mobile-misc-tools-container .ToolIcon__icon {
+  justify-content: center;
+}
+
+/* Màn hình bo góc, có thanh home: nội dung tràn hết màn hình (viewport-fit=cover) nên chừa lề an toàn
+   ở bốn phía (khung vẽ tự chừa lề, nên bỏ qua). Nền vẫn phủ kín vùng lề. Ngăn kéo thanh bên tự chừa ở app-sidebar.tsx. */
+#root:not(:has(.excalidraw)) {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
 }
