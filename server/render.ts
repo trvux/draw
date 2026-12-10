@@ -17,7 +17,8 @@ export function createRenderer(pageUrl: string, chrome: string | undefined) {
       executablePath: chrome,
       headless: true,
       // Trong container không có sandbox của người dùng; Chromium chỉ mở trang của chính server này.
-      args: ["--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"],
+      // SwiftShader (GPU giả bằng phần mềm): `--disable-gpu` làm trang hoạt hình chết sau vài chục khung 1080p.
+      args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
     })
     try {
       const page = await browser.newPage()
@@ -69,8 +70,9 @@ export function createRenderer(pageUrl: string, chrome: string | undefined) {
     revealStart: (s: unknown) => Promise<number>
     revealFrame: (k: number) => Promise<string>
     animStart: (spec: unknown, drawings: unknown) => Promise<number>
-    animFrames: (from: number, count: number) => string[]
-    animVideo: () => Promise<string | null>
+    animFrames: (from: number, count: number) => Promise<string[]>
+    animVideo: () => Promise<number | null>
+    animVideoPart: (index: number) => string
     animTrace: () => { t: number; bodies: { x: number; y: number; angle: number }[] }[]
   }
   const png = (b64: string) => new Blob([Buffer.from(b64, "base64")], { type: "image/png" })
@@ -149,9 +151,13 @@ export function createRenderer(pageUrl: string, chrome: string | undefined) {
         // Đường nhanh: trang tự mã hoá VP8 (WebCodecs) và trả về một file IVF.
         for (;;) {
           try {
-            const ivf = await page.evaluate(() => (window as unknown as Win).animVideo())
-            if (ivf) return new Blob([Buffer.from(ivf, "base64")], { type: "video/x-ivf" })
-            break
+            const size = await page.evaluate(() => (window as unknown as Win).animVideo())
+            if (size === null) break
+            const parts: Buffer[] = []
+            for (let i = 0; i * 3 * 1024 * 1024 < size; i++) {
+              parts.push(Buffer.from(await page.evaluate((n) => (window as unknown as Win).animVideoPart(n), i), "base64"))
+            }
+            return new Blob(parts.map((b) => new Uint8Array(b)), { type: "video/x-ivf" })
           } catch (e) {
             if (++reloads > 5) throw e
             await page.waitForFunction("document.documentElement.dataset.ready === '1'")

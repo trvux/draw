@@ -13,12 +13,16 @@ export type Joint = {
   width: number
   stiffness: number
   damping: number
+  motor?: number // vận tốc quay (rad/s) cho pin
+  force: number // độ mạnh của động cơ
 }
 
 export type Op =
   | { op: "joint"; joint: Joint }
   | { op: "cut"; name: string }
   | { op: "pose"; body: string; pose: string }
+  | { op: "drop"; body: string }
+  | { op: "spin"; joint: string; v: number }
   | { op: "kick"; body: string; v: Vec }
   | { op: "camera"; follow?: string; at?: Vec; zoom?: number; lag?: number }
 
@@ -37,6 +41,7 @@ export type Item =
       vel: Vec
       scale: number
       lock: boolean
+      hold: boolean
       damping: number
       attach: Record<string, Vec>
       poses: Record<string, string>
@@ -50,6 +55,7 @@ export type Spec = {
   w: number
   h: number
   fps: number
+  hz: number // bước mô phỏng mỗi giây
   time: number
   gravity: number
   pxm: number

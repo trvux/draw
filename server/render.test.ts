@@ -61,3 +61,23 @@ real("simulates real physics and composites layers into JPEG frames", async () =
   expect(y[15]! - y[0]!).toBeLessThan(135)
   expect(Math.max(...y)).toBeLessThan(281) // never goes through the ground
 }, 60_000)
+
+real("motors turn pinned bodies, held bodies wait for their drop, gravity follows hz", async () => {
+  const render = createRenderer(`http://127.0.0.1:${site.port}/render.html`, chrome)
+  const box = (w: number, h: number) => ({ ...scene.elements[0]!, x: 0, y: 0, width: w, height: h })
+  const spec = parseAnim(`size 400,300
+fps 30
+hz 60
+time 2
+point P = 100,150
+body wheel = a/w at 100,150 circle attach c=20,20 density 1
+body ball = a/b at 300,20 hold
+pin axle = wheel.c P motor 3 force 1000
+at 1 drop ball`)
+  const trace = await render.trace(spec, { "a/w": { elements: [box(40, 40)] }, "a/b": { elements: [box(20, 20)] } })
+  const wheel = trace.map((r) => r.bodies[0]!), ball = trace.map((r) => r.bodies[1]!)
+  expect(Math.abs(wheel[14]!.angle)).toBeGreaterThan(1) // spinning at about 3 rad/s (angle wraps at pi)
+  expect(wheel[59]!.x).toBeCloseTo(100, 0) // but pinned in place
+  expect(ball[25]!.y).toBeCloseTo(20, 0) // held until t = 1 s
+  expect(ball[59]!.y).toBeGreaterThan(100) // then falls
+}, 60_000)
