@@ -53,6 +53,17 @@ test("never overwrites an existing entry", async () => {
   expect((await call("PATCH", "/api/entry", { from: "khác", to: "dự án/sơ đồ" })).status).toBe(409)
 })
 
+test("creates a drawing with its content in one request, never over another", async () => {
+  const made = file("mới/một lần") + "&new"
+  expect((await call("PUT", made, { elements: [2] })).status).toBe(200)
+  expect((await call("PUT", made, { elements: [3] })).status).toBe(409)
+  expect(await (await call("GET", file("mới/một lần"))).json()).toEqual({ elements: [2] })
+  expect((await call("PUT", file("dự án") + "&new", {})).status).toBe(409)
+  await call("DELETE", "/api/entry?path=" + encodeURIComponent("mới"))
+  const [item] = await (await call("GET", "/api/trash")).json()
+  await call("DELETE", "/api/trash?id=" + encodeURIComponent(item.id))
+})
+
 test("saving to a moved drawing does not bring it back", async () => {
   await call("PATCH", "/api/entry", { from: "khác", to: "dự án/khác" })
   expect((await call("PUT", file("khác"), {})).status).toBe(404)

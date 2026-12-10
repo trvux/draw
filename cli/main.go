@@ -99,6 +99,19 @@ func (c client) call(method, path string, body []byte) ([]byte, error) {
 	return data, nil
 }
 
+// save creates the drawing in one request. With force it replaces an existing one first.
+func (c client) save(query string, scene []byte, force bool) error {
+	if force {
+		_, err := c.call("PUT", query, scene)
+		var failed apiError
+		if !errors.As(err, &failed) || failed.status != http.StatusNotFound {
+			return err
+		}
+	}
+	_, err := c.call("PUT", query+"&new", scene)
+	return err
+}
+
 type entry struct {
 	Path     string
 	Children *[]entry
@@ -153,17 +166,11 @@ func run(args []string, in io.Reader, out io.Writer) error {
 		if err != nil {
 			return err
 		}
-		body, _ := json.Marshal(map[string]string{"path": path})
-		if _, err := c.call("POST", "/api/entry", body); err != nil {
+		if err := c.save(query, Scene(graph), force); err != nil {
 			var failed apiError
-			if !errors.As(err, &failed) || failed.status != http.StatusConflict {
-				return err
-			}
-			if !force {
+			if errors.As(err, &failed) && failed.status == http.StatusConflict {
 				return fmt.Errorf("%q already exists. Add --force to replace it", path)
 			}
-		}
-		if _, err := c.call("PUT", query, Scene(graph)); err != nil {
 			return err
 		}
 		fmt.Fprintf(out, "%s/#%s\n", c.base, strings.ReplaceAll(url.QueryEscape(path), "+", "%20"))
