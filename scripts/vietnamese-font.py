@@ -1,35 +1,43 @@
-"""Ghép các chữ tiếng Việt mà Excalifont thiếu, từ chính nét của Excalifont.
+"""Thêm chữ tiếng Việt thẳng vào Excalifont, theo đúng cách tác giả font đặt dấu.
 
 Chạy: uv run --with fonttools --with brotli --with skia-pathops scripts/vietnamese-font.py
-Ra: public/vi/excalifont-vi.woff2 và src/vietnamese-font.css
+Ra: public/vi/excalifont.woff2 (font Latin gốc + chữ Việt, cùng một file để kerning chạy liền mạch)
 
-Mỗi dấu được đẩy ra cho tới khi cách phần còn lại của chữ ít nhất GAP đơn vị,
-và script báo lỗi nếu còn dấu nào chồng lấn.
+- Dấu sắc, huyền, ngã, mũ, trăng và chỗ đặt: lấy từ chính các chữ á à ã â ă... tác giả đã vẽ.
+- Dấu hỏi và móc: font không có, vẽ bằng đúng độ dày nét.
+- Chữ ghép được kern y như chữ gốc của nó.
+- Dấu nào chạm phần còn lại thì đẩy ra; còn chồng lấn là script báo lỗi.
 """
 
+import copy
 import glob
 import sys
 import unicodedata
 
 import pathops
-from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
-STROKE = 72  # độ dày nét của Excalifont (đơn vị font, 1000 = 1em)
-GAP = 28  # khoảng hở tối thiểu giữa dấu và chữ, giữa dấu và dấu
+FONTS = "node_modules/@excalidraw/excalidraw/dist/prod/fonts/Excalifont"
+MAIN = f"{FONTS}/Excalifont-Regular-a88b72a24fb54c9f94e3b5fdaa7481c9.woff2"
+OUT = "public/vi/excalifont.woff2"
+STROKE = 72  # độ dày nét (đơn vị font, 1000 = 1em)
+GAP = 22  # khoảng hở tối thiểu
 
-SOURCES = glob.glob("node_modules/@excalidraw/excalidraw/dist/prod/fonts/Excalifont/*.woff2")
-glyphs = {}  # codepoint -> (đường nét, độ rộng)
-for source in SOURCES:
+GRAVE, ACUTE, HAT, TILDE, BREVE, HOOK, HORN, DOT = (
+    "̀", "́", "̂", "̃", "̆", "̉", "̛", "̣"
+)
+
+glyphs = {}  # ký tự -> (đường nét, độ rộng)
+for source in sorted(glob.glob(f"{FONTS}/*.woff2"), key=lambda p: p == MAIN):
     font = TTFont(source)
     glyph_set = font.getGlyphSet()
     for codepoint, name in font.getBestCmap().items():
         path = pathops.Path()
         glyph_set[name].draw(path.getPen(glyphSet=glyph_set))
-        glyphs[codepoint] = (path, glyph_set[name].width)
+        glyphs[chr(codepoint)] = (path, glyph_set[name].width)
 
 
 def moved(path, sx=1.0, sy=1.0, dx=0.0, dy=0.0):
@@ -49,216 +57,288 @@ def stroked(path, width):
     return out
 
 
-def pen_stroke(start, *curves):
-    """Một nét bút tròn đầu, dày như nét chữ."""
+def pen_stroke(start, *curves, width=STROKE):
     path = pathops.Path()
     pen = path.getPen()
     pen.moveTo(start)
     for curve in curves:
         pen.curveTo(*curve)
     pen.endPath()
-    path.stroke(STROKE, pathops.LineCap.ROUND_CAP, pathops.LineJoin.ROUND_JOIN, 4)
+    path.stroke(width, pathops.LineCap.ROUND_CAP, pathops.LineJoin.ROUND_JOIN, 4)
     path.convertConicsToQuads()
     return path
 
 
-def collides(mark, ink):
-    near = union(mark, stroked(mark, GAP * 2))
-    return abs(pathops.op(near, ink, pathops.PathOp.INTERSECTION).area) > 1
-
-
-# Dấu hỏi và móc không có sẵn nên vẽ bằng đúng độ dày nét chữ.
-HOOK = pen_stroke(
-    (-58, 150),
-    ((-36, 212), (70, 214), (66, 144)),
-    ((63, 96), (2, 92), (5, 20)),
-)
-MARKS = {
-    "̀": glyphs[0x300][0],
-    "́": glyphs[0x301][0],
-    "̂": glyphs[0x302][0],
-    "̃": glyphs[0x303][0],
-    "̆": glyphs[0x306][0],
-    "̉": HOOK,
-}
-SHAPES = {"̂", "̆"}  # mũ, trăng: nằm sát chữ; thanh điệu nằm trên hoặc cạnh
-
-
-def sized(mark, scale):
-    """Thu nhỏ dấu nhưng giữ độ dày nét."""
-    small = moved(MARKS[mark], scale, scale)
-    return union(small, stroked(small, STROKE * (1 - scale))) if scale < 1 else small
+def center(path):
+    x0, _, x1, _ = path.bounds
+    return (x0 + x1) / 2
 
 
 def placed(path, x, y):
     """Đặt đáy-giữa của đường nét vào (x, y)."""
-    x0, y0, x1, _ = path.bounds
-    return moved(path, dx=x - (x0 + x1) / 2, dy=y - y0)
+    return moved(path, dx=x - center(path), dy=y - path.bounds[1])
 
 
-def push(mark, ink, dx, dy):
-    """Dịch dấu theo hướng (dx, dy) cho tới khi hết chồng lấn."""
-    for _ in range(80):
-        if not collides(mark, ink):
+def sized(path, scale):
+    """Thu nhỏ nhưng giữ độ dày nét."""
+    if scale >= 1:
+        return path
+    x, y = center(path), path.bounds[1]
+    small = moved(path, scale, scale, x * (1 - scale), y * (1 - scale))
+    return union(small, stroked(small, STROKE * (1 - scale) * 0.85))
+
+
+def collides(mark, ink, gap=GAP):
+    near = union(mark, stroked(mark, gap * 2))
+    return abs(pathops.op(near, ink, pathops.PathOp.INTERSECTION).area) > 1
+
+
+def push(mark, ink, dx, dy, gap=GAP):
+    for _ in range(120):
+        if not collides(mark, ink, gap):
             return mark
         mark = moved(mark, dx=dx, dy=dy)
     raise ValueError("không tách được dấu")
 
 
+def accent_of(char):
+    """Phần dấu trong một chữ có sẵn, ví dụ dấu sắc trong á (đúng hình, đúng chỗ)."""
+    base = unicodedata.normalize("NFD", char)[0]
+    base_top = glyphs["ı" if base == "i" else base][0].bounds[3]
+    accent = pathops.Path()
+    for contour in glyphs[char][0].contours:
+        if contour.bounds[1] > base_top - 45:
+            contour.draw(accent.getPen())
+    if not list(accent.contours):
+        raise ValueError(f"không tách được dấu của {char}")
+    return accent
+
+
+def designed(base, mark):
+    """Chữ tác giả đã vẽ sẵn cho base + mark, nếu có."""
+    char = unicodedata.normalize("NFC", base + mark)
+    return char if len(char) == 1 and char in glyphs else None
+
+
+# Dáng chuẩn của từng dấu, lấy từ chữ a / A.
+LOWER = {ACUTE: accent_of("á"), GRAVE: accent_of("à"), TILDE: accent_of("ã"), HAT: accent_of("â"), BREVE: accent_of("ă")}
+UPPER = {ACUTE: accent_of("Á"), GRAVE: accent_of("À"), TILDE: accent_of("Ã"), HAT: accent_of("Â"), BREVE: accent_of("Ă")}
+
+# Dấu hỏi: móc câu viết tay, hơi nghiêng như dấu sắc của font.
+hook = pen_stroke(
+    (-46, 118),
+    ((-30, 168), (58, 176), (56, 122)),
+    ((54, 84), (4, 80), (-4, 22)),
+    width=STROKE * 0.96,
+)
+LOWER[HOOK] = hook
+UPPER[HOOK] = moved(hook, 0.95, 0.95)
+
+
+def anchor(base, mark):
+    """Chỗ tác giả đặt một dấu thanh trên chữ này: (giữa, đáy)."""
+    capital = base.isupper()
+    for reference in (mark, ACUTE, GRAVE, HAT):
+        char = designed(base, reference)
+        if char:
+            accent = accent_of(char)
+            x = center(accent)
+            # sắc lệch phải, huyền lệch trái: đưa về giữa cho dấu khác
+            if reference != mark:
+                x += {ACUTE: -35, GRAVE: 35, HAT: 0}[reference]
+            return x, accent.bounds[1]
+    ink = glyphs["ı" if base == "i" else base][0]
+    return center(ink), ink.bounds[3] + (50 if capital else 65)
+
+
+def add_horn(ink, base):
+    """Móc của ơ, ư: một nét hất nhỏ mọc ra từ vai phải của chữ."""
+    x0, y0, x1, y1 = ink.bounds
+    height = y1 - y0
+    # tìm mép phải của nét chữ ở vùng vai
+    shoulder = y1 - height * (0.11 if base.lower() == "o" else 0.05)
+    band = pathops.Path()
+    pen = band.getPen()
+    pen.moveTo((x0, shoulder - 12))
+    pen.lineTo((x1 + 10, shoulder - 12))
+    pen.lineTo((x1 + 10, shoulder + 12))
+    pen.lineTo((x0, shoulder + 12))
+    pen.closePath()
+    right = pathops.op(ink, band, pathops.PathOp.INTERSECTION).bounds[2]
+    x, y = right - STROKE / 2, shoulder
+    k = 1.15 if base.isupper() else 1.0
+    horn = pen_stroke(
+        (x, y),
+        ((x + 50 * k, y + 4 * k), (x + 104 * k, y + 62 * k), (x + 80 * k, y + 160 * k)),
+        width=STROKE * 0.92,
+    )
+    return union(ink, horn)
+
+
 def compose(char):
     parts = unicodedata.normalize("NFD", char)
     base, marks = parts[0], list(parts[1:])
-    horn = "̛" in marks
-    dot_below = "̣" in marks
-    above = sorted((m for m in marks if m not in ("̛", "̣")), key=lambda m: m not in SHAPES)
     capital = base.isupper()
-    if base == "i" and above:
-        base = "ı"  # i không chấm
-    ink, width = glyphs[ord(base)]
-    x0, y0, x1, y1 = ink.bounds
-    center = (x0 + x1) / 2
-    added = []  # (dấu, phần chữ đã có trước khi thêm dấu) để kiểm tra lại
+    shapes = UPPER if capital else LOWER
+    shape = next((m for m in marks if m in (HAT, BREVE)), None)
+    tone = next((m for m in marks if m in (GRAVE, ACUTE, TILDE, HOOK)), None)
+    body = "ı" if base == "i" and (shape or tone) else base
+    width = glyphs[body][1]
+    added = []
 
-    if horn:
-        # Móc cố ý dính vào vai chữ, nên không đẩy ra.
-        hx = x1 - 30
-        hy = y1 - 55
-        ink = union(ink, pen_stroke((hx, hy), ((hx + 90, hy + 8), (hx + 122, hy + 95), (hx + 72, hy + 175))))
-        width += 85
+    def add(ink, mark):
+        added.append((mark, ink))
+        return union(ink, mark)
 
-    shape = None
-    for mark in above:
-        stacked = len(above) > 1
-        scale = 0.72 if capital else 0.86 if stacked else 1.0 if mark == "\u0309" else 0.95
-        if mark in SHAPES:
-            scale = 0.7 if capital else 0.82 if stacked else 0.95
-        glyph = sized(mark, scale)
-        if shape is not None and mark != "̃":
-            # thanh điệu đi cùng mũ/trăng: nhỏ hơn, tựa bên phải
-            glyph = sized(mark, 0.62 if capital else 0.8 if mark == "\u0309" else 0.7)
-            sx0, sy0, sx1, sy1 = shape.bounds
-            glyph = placed(glyph, sx1 - 25, sy0 + (sy1 - sy0) * 0.45)
-            glyph = push(glyph, ink, 8, 6)
+    if shape:
+        ready = designed(base, shape)
+        if ready:  # dùng nguyên â ê ô ă của tác giả
+            ink, width = glyphs[ready]
+            shape_path = accent_of(ready)
         else:
-            top = ink.bounds[3] if shape is None else shape.bounds[3]
-            if horn and shape is None:
-                top = y1
-            glyph = push(placed(glyph, center, top + GAP - 20), ink, 0, 6)
-        added.append((glyph, ink))
-        ink = union(ink, glyph)
-        if mark in SHAPES:
-            shape = glyph
+            ink = glyphs[body][0]
+            x, y = anchor(base, shape)
+            shape_path = push(placed(shapes[shape], x, y), ink, 0, 6)
+            ink = add(ink, shape_path)
+    else:
+        ink = glyphs[body][0]
 
-    if dot_below:
-        dot = moved(glyphs[ord(".")][0], 0.78, 0.78)
-        dx0, dy0, dx1, dy1 = dot.bounds
-        dot = placed(dot, center, min(y0, 0) - GAP - (dy1 - dy0))
-        dot = push(dot, ink, 0, -6)
-        added.append((dot, ink))
-        ink = union(ink, dot)
+    if HORN in marks:
+        ink = add_horn(ink, base)
+        width += 40
 
-    return ink, round(max(width, ink.bounds[2] - 30)), added
+    if tone and shape:
+        sx0, sy0, sx1, sy1 = shape_path.bounds
+        if tone == TILDE or shape == BREVE:
+            # xếp chồng lên trên, thấp và gọn
+            small = sized(shapes[tone], 0.7 if capital else 0.76)
+            mark = push(placed(small, center(shape_path) + 8, sy1 - 5), ink, 0, 6)
+        else:
+            # kiểu viết tay: sắc, huyền, hỏi tựa bên phải mũ
+            scale = 0.84 if tone == HOOK else 0.7
+            small = sized(shapes[tone], scale * (0.92 if capital else 1))
+            mark = placed(small, sx1 - 32, sy0 + (sy1 - sy0) * 0.42)
+            mark = push(mark, ink, 4, 4, gap=14)
+        ink = add(ink, mark)
+    elif tone:
+        ready = designed(base, tone)
+        if ready:
+            if HORN in marks:  # né cái móc
+                ink = add(ink, push(accent_of(ready), ink, -4, 4))
+            else:
+                ink = glyphs[ready][0]
+        else:
+            x, y = anchor(base, tone)
+            mark = push(placed(shapes[tone], x, y), ink, 0, 6)
+            ink = add(ink, mark)
+
+    if DOT in marks:
+        dot = moved(glyphs["."][0], 0.74, 0.74)
+        x = center(glyphs[body][0])
+        if base.lower() == "y":
+            x += 95  # né đuôi chữ y
+        bottom = min(glyphs[body][0].bounds[1], 0)
+        height = dot.bounds[3] - dot.bounds[1]
+        dot = placed(dot, x, bottom - GAP - 30 - height)
+        if base.lower() == "y":
+            dot = placed(dot, x, -height - 40)
+            dot = push(dot, ink, 6, 0)
+        else:
+            dot = push(dot, ink, 0, -6)
+        ink = add(ink, dot)
+
+    return ink, width, added
 
 
-wanted = [chr(c) for c in range(0x1EA0, 0x1EFA)] + list("ơƠưƯ")
-missing = sorted({c for c in wanted if ord(c) not in glyphs})
-built = {c: compose(c) for c in missing}
-
-overlapping = [c for c, (_, _, added) in built.items() if any(collides(m, rest) for m, rest in added)]
+wanted = [chr(c) for c in range(0x1EA0, 0x1EFA)] + list("ĂăĐđĨĩŨũƠơƯư")
+main = TTFont(MAIN)
+main.ensureDecompiled()
+cmap = main.getBestCmap()
+new = {}  # ký tự -> (đường nét, độ rộng, chữ gốc để kern)
+overlapping = []
+for char in wanted:
+    if ord(char) in cmap:
+        continue
+    base = {"Đ": "D", "đ": "d"}.get(char, unicodedata.normalize("NFD", char)[0])
+    if char in glyphs:  # có sẵn ở file con khác: chép sang để cùng kerning
+        new[char] = (*glyphs[char], base)
+        continue
+    ink, width, added = compose(char)
+    if any(collides(mark, rest, 10) for mark, rest in added):
+        overlapping.append(char)
+    new[char] = (ink, width, base)
 if overlapping:
     sys.exit(f"Còn chồng lấn: {' '.join(overlapping)}")
 
-
-def tt_glyph(path):
+# ---- thêm glyph vào font gốc ----
+order = list(main.getGlyphOrder())
+names = {char: f"vn{ord(char):04X}" for char in new}
+order += list(names.values())
+main.setGlyphOrder(order)
+main["glyf"].glyphOrder = order
+for char, (ink, width, _) in new.items():
     pen = TTGlyphPen(None)
-    path.draw(Cu2QuPen(pen, 1.0))
-    return pen.glyph()
+    ink.draw(Cu2QuPen(pen, 1.0, reverse_direction=False))
+    glyph = pen.glyph()
+    glyph.recalcBounds(main["glyf"])
+    main["glyf"].glyphs[names[char]] = glyph
+    main["hmtx"][names[char]] = (round(width), getattr(glyph, "xMin", 0))
+    for table in main["cmap"].tables:
+        if table.isUnicode():
+            table.cmap[ord(char)] = names[char]
+
+# ---- kerning: chữ mới kern như chữ gốc ----
+twins = {}  # tên glyph gốc -> các glyph mới
+for char, (_, _, base) in new.items():
+    if ord(base) in cmap:
+        twins.setdefault(cmap[ord(base)], []).append((names[char], unicodedata.normalize("NFD", char)))
+index = {name: i for i, name in enumerate(order)}
 
 
-names = {c: f"uni{ord(c):04X}" for c in missing}
-order = [".notdef", *names.values()]
-table = {".notdef": TTGlyphPen(None).glyph(), **{names[c]: tt_glyph(built[c][0]) for c in missing}}
-builder = FontBuilder(1000, isTTF=True)
-builder.setupGlyphOrder(order)
-builder.setupCharacterMap({ord(c): n for c, n in names.items()})
-builder.setupGlyf(table)
-widths = {".notdef": 500, **{names[c]: built[c][1] for c in missing}}
-builder.setupHorizontalMetrics(
-    {n: (widths[n], getattr(builder.font["glyf"][n], "xMin", 0)) for n in order}
-)
-main = TTFont(max(SOURCES, key=lambda p: len(TTFont(p).getBestCmap())))
-hhea = main["hhea"]
-builder.setupHorizontalHeader(ascent=hhea.ascent, descent=hhea.descent)
-builder.setupNameTable({"familyName": "Draw Vietnamese", "styleName": "Regular"})
-builder.setupOS2(sTypoAscender=hhea.ascent, sTypoDescender=hhea.descent, usWinAscent=1200, usWinDescent=400)
-builder.setupPost()
-builder.font.flavor = "woff2"
-builder.save("public/vi/excalifont-vi.woff2")
+def extend_pairs(table):
+    covered = list(table.Coverage.glyphs)
+    if table.Format == 1:
+        for pair_set in table.PairSet:
+            records = list(pair_set.PairValueRecord)
+            for record in list(records):
+                for twin, _ in twins.get(record.SecondGlyph, []):
+                    clone = copy.deepcopy(record)
+                    clone.SecondGlyph = twin
+                    records.append(clone)
+            pair_set.PairValueRecord = sorted(records, key=lambda r: index[r.SecondGlyph])
+            pair_set.PairValueCount = len(records)
+        for original, pair_set in list(zip(covered, table.PairSet)):
+            for twin, parts in twins.get(original, []):
+                if HORN not in parts:  # móc chiếm chỗ bên phải, không kéo sát
+                    table.Coverage.glyphs.append(twin)
+                    table.PairSet.append(copy.deepcopy(pair_set))
+        pairs = sorted(zip(table.Coverage.glyphs, table.PairSet), key=lambda p: index[p[0]])
+        table.Coverage.glyphs = [glyph for glyph, _ in pairs]
+        table.PairSet = [pair_set for _, pair_set in pairs]
+        table.PairSetCount = len(table.PairSet)
+    else:
+        first, second = table.ClassDef1.classDefs, table.ClassDef2.classDefs
+        for original, items in twins.items():
+            for twin, parts in items:
+                if original in second:
+                    second[twin] = second[original]
+                if original in covered and HORN not in parts:
+                    table.Coverage.glyphs.append(twin)
+                    if original in first:
+                        first[twin] = first[original]
+        table.Coverage.glyphs.sort(key=index.__getitem__)
 
-ranges = ", ".join(f"U+{ord(c):04X}" for c in missing)
-with open("src/vietnamese-font.css", "w") as css:
-    css.write(
-        "/* Sinh bởi scripts/vietnamese-font.py: bù chữ Việt cho Excalifont. */\n"
-        '@font-face {\n  font-family: "Excalifont";\n'
-        '  src: url("/vi/excalifont-vi.woff2") format("woff2");\n'
-        f"  unicode-range: {ranges};\n}}\n"
-    )
-print(f"{len(built)} chữ, không chồng lấn")
 
-# Ảnh xem thử: python3 scripts/vietnamese-font.py preview.png
-if len(sys.argv) > 1:
-    from fontTools.pens.basePen import BasePen
-    from PIL import Image, ImageChops, ImageDraw
+gpos = main["GPOS"].table
+kern_lookups = {i for f in gpos.FeatureList.FeatureRecord if f.FeatureTag == "kern" for i in f.Feature.LookupListIndex}
+for i in kern_lookups:
+    lookup = gpos.LookupList.Lookup[i]
+    for subtable in lookup.SubTable:
+        if lookup.LookupType == 9:
+            subtable = subtable.ExtSubTable
+        if subtable.LookupType == 2:
+            extend_pairs(subtable)
 
-    class Polygons(BasePen):
-        def __init__(self):
-            super().__init__(None)
-            self.polygons, self.points = [], []
-
-        def _moveTo(self, p):
-            self.points = [p]
-
-        def _lineTo(self, p):
-            self.points.append(p)
-
-        def _curveToOne(self, a, b, c):
-            p = self.points[-1]
-            for i in range(1, 13):
-                t = i / 12
-                self.points.append(
-                    tuple((1 - t) ** 3 * p[k] + 3 * (1 - t) ** 2 * t * a[k] + 3 * (1 - t) * t * t * b[k] + t**3 * c[k] for k in (0, 1))
-                )
-
-        def _closePath(self):
-            if len(self.points) > 2:
-                self.polygons.append(self.points)
-            self.points = []
-
-        _endPath = _closePath
-
-    lines = [
-        "Tiếng Việt: kiến trúc hệ thống",
-        "đường ống dữ liệu, bộ nhớ đệm",
-        "Người dùng gửi yêu cầu, trả lỗi",
-        "ĐĂNG NHẬP ỨNG DỤNG, HỒ SƠ CŨ",
-        *["".join(missing[i : i + 23]) for i in range(0, len(missing), 23)],
-    ]
-    scale, line_height = 0.075, 105
-    image = Image.new("L", (1400, line_height * len(lines) + 40), 255)
-    for row, line in enumerate(lines):
-        x, baseline = 20, 85 + row * line_height
-        for char in unicodedata.normalize("NFC", line):
-            if char == " ":
-                x += 25
-                continue
-            path, width = built[char][:2] if char in built else glyphs[ord(char)]
-            pen = Polygons()
-            path.draw(pen)
-            mask = Image.new("1", image.size, 0)
-            for polygon in pen.polygons:
-                one = Image.new("1", image.size, 0)
-                ImageDraw.Draw(one).polygon([(x + px * scale, baseline - py * scale) for px, py in polygon], fill=1)
-                mask = ImageChops.logical_xor(mask, one)
-            image.paste(30, mask=mask)
-            x += width * scale + (6 if row >= 4 else 0)
-    image.save(sys.argv[1])
+main.flavor = "woff2"
+main.save(OUT)
+print(f"thêm {len(new)} chữ, không chồng lấn → {OUT}")

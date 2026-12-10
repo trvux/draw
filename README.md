@@ -23,4 +23,4 @@ Server tự kéo image mới mỗi phút (`deploy/`). Rollback: sửa tag trong 
 
 ## Chữ tiếng Việt
 
-Excalifont thiếu 92 chữ tiếng Việt. `scripts/vietnamese-font.py` ghép chúng từ chính nét của Excalifont (font gốc © Excalidraw, giấy phép OFL), kiểm tra không dấu nào chồng lấn, rồi sinh `public/vi/excalifont-vi.woff2`.
+Excalifont thiếu phần lớn chữ tiếng Việt. `scripts/vietnamese-font.py` ghép chúng vào chính font Latin gốc (© Excalidraw, giấy phép OFL), lấy dấu và chỗ đặt dấu từ các chữ `á â ă` có sẵn, giữ nguyên kerning, và báo lỗi nếu dấu chồng lấn. Kết quả `public/vi/excalifont.woff2` được `scripts/vite-vietnamese-font.ts` cắm vào Excalidraw lúc build, nên ảnh SVG xuất ra cũng có đủ chữ.

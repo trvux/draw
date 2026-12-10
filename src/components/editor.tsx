@@ -170,10 +170,8 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
   }, [save])
 
   useEffect(() => {
-    // Nạp sẵn chữ Việt để khung vẽ đo và vẽ đúng ngay từ lần đầu.
-    const font = document.fonts.load("20px Excalifont", "ấữợ").catch(() => [])
-    Promise.all([api.load(path), font]).then(
-      ([loaded]) => {
+    api.load(path).then(
+      (loaded) => {
         thumbnail.current = loaded.thumbnail ?? ""
         setData({
           ...loaded,
