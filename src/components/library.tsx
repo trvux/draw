@@ -51,7 +51,7 @@ function MenuButton({ node, actions }: { node: Node; actions: Actions }) {
         variant="ghost"
         size="icon-sm"
         className="relative z-10 shrink-0 text-muted-foreground"
-        aria-label={`Tuỳ chọn cho ${node.name}`}
+        aria-label={`Options for ${node.name}`}
       >
         <MoreHorizontalIcon />
       </Button>
@@ -87,7 +87,7 @@ export function Library({ tree, view, actions }: { tree: Node[]; view: View; act
           <BreadcrumbList className="flex-nowrap">
             {view.type === "recent" && (
               <BreadcrumbItem>
-                <BreadcrumbPage className="font-heading text-base font-semibold">Gần đây</BreadcrumbPage>
+                <BreadcrumbPage className="font-heading text-base font-semibold">Recent</BreadcrumbPage>
               </BreadcrumbItem>
             )}
             {parts.map((part, i) => {
@@ -113,11 +113,11 @@ export function Library({ tree, view, actions }: { tree: Node[]; view: View; act
         <div className="ml-auto flex shrink-0 gap-2">
           <Button variant="outline" onClick={() => actions.newFolder(folder)}>
             <FolderPlusIcon />
-            <span className="max-sm:sr-only">{folder ? "Folder mới" : "Project mới"}</span>
+            <span className="max-sm:sr-only">{folder ? "New folder" : "New project"}</span>
           </Button>
           <Button onClick={() => actions.newDrawing(folder)}>
             <SquarePenIcon />
-            <span className="max-sm:sr-only">Bản vẽ mới</span>
+            <span className="max-sm:sr-only">New drawing</span>
           </Button>
         </div>
       </header>
@@ -129,12 +129,12 @@ export function Library({ tree, view, actions }: { tree: Node[]; view: View; act
               <EmptyMedia variant="icon">
                 <ShapesIcon />
               </EmptyMedia>
-              <EmptyTitle>{folder ? "Folder trống" : "Chưa có bản vẽ"}</EmptyTitle>
-              <EmptyDescription>Tạo bản vẽ đầu tiên để bắt đầu.</EmptyDescription>
+              <EmptyTitle>{folder ? "Empty folder" : "No drawings yet"}</EmptyTitle>
+              <EmptyDescription>Create your first drawing to get started.</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
               <Button onClick={() => actions.newDrawing(folder)}>
-                <SquarePenIcon /> Bản vẽ mới
+                <SquarePenIcon /> New drawing
               </Button>
             </EmptyContent>
           </Empty>

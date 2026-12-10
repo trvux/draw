@@ -46,32 +46,32 @@ export function TrashDialog({
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Thùng rác</DialogTitle>
+          <DialogTitle>Trash</DialogTitle>
         </DialogHeader>
-        {items.length === 0 && <p className="text-muted-foreground">Trống.</p>}
+        {items.length === 0 && <p className="text-muted-foreground">Empty.</p>}
         <ul className="grid max-h-[60svh] gap-2 overflow-y-auto">
           {items.map((item) => (
             <li key={item.id} className="flex items-center gap-2">
               {item.dir ? <FolderIcon className="size-4" /> : <FileIcon className="size-4" />}
               <span className="min-w-0 flex-1 truncate">{item.path}</span>
               <Button variant="outline" size="sm" onClick={() => run(api.restore(item.id))}>
-                Khôi phục
+                Restore
               </Button>
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="destructive" size="sm">
-                    Xoá hẳn
+                    Delete forever
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Xoá hẳn “{item.path}”?</AlertDialogTitle>
-                    <AlertDialogDescription>Không khôi phục lại được.</AlertDialogDescription>
+                    <AlertDialogTitle>Delete “{item.path}” forever?</AlertDialogTitle>
+                    <AlertDialogDescription>This cannot be undone.</AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>Thôi</AlertDialogCancel>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction onClick={() => run(api.purge(item.id))}>
-                      Xoá hẳn
+                      Delete forever
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>

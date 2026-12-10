@@ -27,17 +27,17 @@ export function NameDialog({ request, onClose }: { request: NameRequest | null; 
           </DialogHeader>
           <Input
             name="name"
-            aria-label="Tên"
+            aria-label="Name"
             defaultValue={request?.initial}
             pattern="[^./\\][^/\\]*"
-            title="Không dùng dấu / và không bắt đầu bằng dấu chấm"
+            title="No slashes, and it cannot start with a dot"
             autoComplete="off"
             autoFocus
             required
             onFocus={(e) => e.target.select()}
           />
           <DialogFooter>
-            <Button type="submit">Xong</Button>
+            <Button type="submit">Done</Button>
           </DialogFooter>
         </form>
       </DialogContent>

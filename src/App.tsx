@@ -83,8 +83,8 @@ export function App() {
     /** Một cú bấm là vẽ được ngay, đổi tên sau. */
     newDrawing: async (folder) => {
       const taken = new Set(childrenOf(tree, folder).map((n) => n.name))
-      let name = "Chưa đặt tên"
-      for (let i = 2; taken.has(name); i++) name = `Chưa đặt tên ${i}`
+      let name = "Untitled"
+      for (let i = 2; taken.has(name); i++) name = `Untitled ${i}`
       try {
         await api.create(join(folder, name), false)
         await refresh()
@@ -95,7 +95,7 @@ export function App() {
     },
     newFolder: (parent) =>
       setNaming({
-        title: parent ? "Folder mới" : "Project mới",
+        title: parent ? "New folder" : "New project",
         initial: "",
         submit: async (name) => {
           try {
@@ -109,7 +109,7 @@ export function App() {
       }),
     rename: (path) =>
       setNaming({
-        title: "Đổi tên",
+        title: "Rename",
         initial: nameOf(path),
         submit: (name) => move(path, join(parentOf(path), name)),
       }),
@@ -119,7 +119,7 @@ export function App() {
     remove: (path) =>
       void change(path, "", async () => {
         await api.remove(path)
-        toast(`Đã chuyển “${nameOf(path)}” vào thùng rác`)
+        toast(`Moved “${nameOf(path)}” to trash`)
       }),
   }
 

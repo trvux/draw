@@ -5,7 +5,6 @@ import {
   exportToClipboard,
   exportToSvg,
   getSceneVersion,
-  languages,
   serializeAsJSON,
 } from "@excalidraw/excalidraw"
 import "@excalidraw/excalidraw/index.css"
@@ -28,10 +27,6 @@ type Props = ComponentProps<typeof Excalidraw>
 type Change = Parameters<NonNullable<Props["onChange"]>>
 
 const LIBRARY = "draw-library"
-
-// Excalidraw ẩn ngôn ngữ dịch chưa đủ 85%; phần thiếu đã được bù lúc build.
-if (!languages.some((l) => l.code === "vi-VN"))
-  languages.push({ code: "vi-VN", label: "Tiếng Việt" })
 
 function download(blob: Blob, filename: string) {
   const link = document.createElement("a")
@@ -84,7 +79,7 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
     const elements = editor.getSceneElements()
     const appState = { ...editor.getAppState(), exportBackground: true }
     const files = editor.getFiles()
-    if (elements.length === 0) return void toast("Bản vẽ đang trống")
+    if (elements.length === 0) return void toast("The drawing is empty")
     try {
       if (kind === "file") {
         const json = serializeAsJSON(elements, appState, files, "local")
@@ -100,7 +95,7 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
         )
       } else if (kind === "copy") {
         await exportToClipboard({ elements, appState, files, type: "png" })
-        toast("Đã chép ảnh")
+        toast("Image copied")
       } else {
         const png = await exportToBlob({
           elements,
@@ -116,7 +111,7 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
         download(png, `${name}.png`)
       }
     } catch (error) {
-      toast.error(`Không xuất được: ${(error as Error).message}`)
+      toast.error(`Export failed: ${(error as Error).message}`)
     }
   }
 
@@ -153,7 +148,7 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
       } catch (error) {
         dirty.current = true
         saveState.set("error")
-        toast.error(`Chưa lưu được: ${(error as Error).message}`, {
+        toast.error(`Not saved: ${(error as Error).message}`, {
           id: "save",
         })
       }
@@ -237,7 +232,6 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
         excalidrawAPI={(editor) => (excalidraw.current = editor)}
         initialData={data}
         theme={dark ? "dark" : "light"}
-        langCode="vi-VN"
         name={name}
         UIOptions={{
           canvasActions: {
@@ -276,22 +270,22 @@ function Editor({ path, dark }: { path: string; dark: boolean }) {
             icon={<ImageDownIcon />}
             onSelect={() => exportAs("png")}
           >
-            Tải ảnh PNG
+            Download PNG
           </MainMenu.Item>
           <MainMenu.Item
             icon={<ImageDownIcon />}
             onSelect={() => exportAs("svg")}
           >
-            Tải ảnh SVG
+            Download SVG
           </MainMenu.Item>
           <MainMenu.Item icon={<CopyIcon />} onSelect={() => exportAs("copy")}>
-            Chép ảnh
+            Copy as image
           </MainMenu.Item>
           <MainMenu.Item
             icon={<FileDownIcon />}
             onSelect={() => exportAs("file")}
           >
-            Tải file .excalidraw
+            Download .excalidraw file
           </MainMenu.Item>
           <MainMenu.Separator />
           <MainMenu.DefaultItems.SearchMenu />
