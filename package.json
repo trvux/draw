@@ -11,7 +11,8 @@
     "start": "bun server/index.ts",
     "test": "bun test server",
     "lint": "eslint .",
-    "format": "prettier --write \"**/*.{ts,tsx}\""
+    "format": "prettier --write \"**/*.{ts,tsx}\"",
+    "check:design": "bun scripts/check-design.ts"
   },
   "dependencies": {
     "@dimforge/rapier2d-compat": "^0.21.0",
