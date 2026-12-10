@@ -63,7 +63,8 @@ export function TokenDialog({ open, onClose }: { open: boolean; onClose: () => v
         <DialogHeader>
           <DialogTitle>Connect apps</DialogTitle>
           <DialogDescription>
-            Let AI apps and the draw command line read and write your drawings. Give each one its own token.
+            Add the server URL to an AI app, then press Allow when it opens this site. Apps that cannot sign
+            in, and the draw command line, need a token.
           </DialogDescription>
         </DialogHeader>
         <Copyable label="MCP server URL" value={`${location.origin}/mcp`} />

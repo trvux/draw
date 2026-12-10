@@ -12,7 +12,7 @@ async function request(method: string, url: string, body?: string) {
     const data = await res.json().catch(() => null)
     // Phiên hết hạn giữa chừng: tải lại để về trang đăng nhập.
     if (data?.error === "Sign in required") location.reload()
-    throw new Error(data?.error ?? `Error ${res.status}`)
+    throw new Error(data?.error_description ?? data?.error ?? `Error ${res.status}`)
   }
   return res.json()
 }
@@ -28,6 +28,10 @@ export const api = {
   signup: (name: string, password: string, turnstile: string): Promise<Member> =>
     send("POST", "/api/signup", { name, password, turnstile }),
   logout: () => send("POST", "/api/logout", {}),
+  authorizeRequest: (search: string): Promise<{ name: string; host: string }> =>
+    request("GET", `/api/authorize${search}`),
+  authorize: (params: Record<string, string>): Promise<{ redirect: string }> =>
+    send("POST", "/api/authorize", params),
   tokens: (): Promise<Token[]> => request("GET", "/api/token"),
   createToken: (name: string): Promise<{ token: string }> => send("POST", "/api/token", { name }),
   revokeToken: (id: string) => request("DELETE", `/api/token?id=${q(id)}`),

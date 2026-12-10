@@ -5,9 +5,10 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 
 import { createHandler } from "./api"
 import { serveMcp } from "./mcp"
+import { createOAuth, publicUrl } from "./oauth"
 import type { Member, Token } from "./types"
 
-type StoredToken = Token & { hash: string }
+type StoredToken = Token & { hash: string; oauth?: boolean }
 type User = { name: string; admin: boolean; hash?: string; tokens?: StoredToken[] }
 
 export type Config = {
@@ -111,6 +112,23 @@ export async function createApp(data: string, config: Config) {
     return users.find((u) => u.tokens?.some((t) => t.hash === hashed))
   }
 
+  const tokensOf = (name: string) => users.find((u) => u.name === name)?.tokens ?? []
+  async function saveTokens(name: string, tokens: StoredToken[]) {
+    users = users.map((u) => (u.name === name ? { ...u, tokens } : u))
+    await writeJson(usersPath, users)
+  }
+  async function issueToken(user: string, name: string, oauth = false) {
+    let tokens = tokensOf(user)
+    // App kết nối lại nhiều lần thì bỏ token OAuth cũ nhất, khỏi kẹt ở giới hạn.
+    const stale = oauth && tokens.length >= MAX_TOKENS ? tokens.find((t) => t.oauth) : undefined
+    tokens = tokens.filter((t) => t !== stale)
+    const token = `draw_${randomBytes(24).toString("base64url")}`
+    const id = crypto.randomUUID()
+    await saveTokens(user, [...tokens, { id, name, created: Date.now(), hash: digest(token), oauth }])
+    return { id, token }
+  }
+  const oauth = createOAuth(secret, async (user, name) => (await issueToken(user, name, true)).token)
+
   const cookie = (req: Request, value: string, maxAge: number) =>
     `session=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}` +
     (req.headers.get("x-forwarded-proto") === "https" ? "; Secure" : "")
@@ -168,12 +186,18 @@ export async function createApp(data: string, config: Config) {
     const body = async () => ((await req.json().catch(() => null)) ?? {}) as Record<string, string>
 
     if (url.pathname === "/mcp") {
-      if (!tokenUser(req)) return new Response(null, { status: 401, headers: { "www-authenticate": "Bearer" } })
+      if (!tokenUser(req)) {
+        const metadata = `${publicUrl(req)}/.well-known/oauth-protected-resource/mcp`
+        return new Response(null, {
+          status: 401,
+          headers: { "www-authenticate": `Bearer resource_metadata="${metadata}"` },
+        })
+      }
       if (!config.bin || !config.internalUrl) return fail(503, "MCP is not set up on this server")
-      const proto = req.headers.get("x-forwarded-proto") ?? url.protocol.slice(0, -1)
-      const publicUrl = `${proto}://${req.headers.get("host") ?? url.host}`
-      return serveMcp(req, bearer(req)!, publicUrl, { bin: config.bin, internalUrl: config.internalUrl })
+      return serveMcp(req, bearer(req)!, publicUrl(req), { bin: config.bin, internalUrl: config.internalUrl })
     }
+    const open = await oauth.open(req)
+    if (open) return open
 
     switch (`${req.method} ${url.pathname}`) {
       case "GET /api/session":
@@ -223,26 +247,21 @@ export async function createApp(data: string, config: Config) {
     const user = me ?? (TOKEN_PATHS.has(url.pathname) ? tokenUser(req) : undefined)
     if (!user) return fail(401, "Sign in required")
 
+    if (url.pathname === "/api/authorize") return oauth.consent(req, user.name)
+
     // Mỗi client một token để thu hồi riêng được. Chuỗi token chỉ hiện đúng một lần.
     if (url.pathname === "/api/token") {
-      const tokens = users.find((u) => u.name === user.name)?.tokens ?? []
-      const save = async (next: StoredToken[]) => {
-        users = users.map((u) => (u.name === user.name ? { ...u, tokens: next } : u))
-        await writeJson(usersPath, users)
-      }
+      const tokens = tokensOf(user.name)
       switch (req.method) {
         case "GET":
           return Response.json(tokens.map(({ id, name, created }): Token => ({ id, name, created })))
         case "POST": {
           const name = String((await body()).name ?? "").trim().slice(0, 40) || "token"
           if (tokens.length >= MAX_TOKENS) return fail(400, `At most ${MAX_TOKENS} tokens. Remove one first.`)
-          const token = `draw_${randomBytes(24).toString("base64url")}`
-          const id = crypto.randomUUID()
-          await save([...tokens, { id, name, created: Date.now(), hash: digest(token) }])
-          return Response.json({ id, token })
+          return Response.json(await issueToken(user.name, name))
         }
         case "DELETE":
-          await save(tokens.filter((t) => t.id !== url.searchParams.get("id")))
+          await saveTokens(user.name, tokens.filter((t) => t.id !== url.searchParams.get("id")))
           return Response.json({})
       }
       return fail(404, "Not found")
@@ -277,7 +296,10 @@ export async function createApp(data: string, config: Config) {
 
   return async (req: Request, ip = "local"): Promise<Response> => {
     // Chặn trang web khác gửi lệnh ghi bằng phiên đăng nhập của mình.
-    if (req.method !== "GET" && req.headers.get("sec-fetch-site") === "cross-site")
+    // /mcp và /oauth/ không dùng cookie nên không cần chặn.
+    const { pathname } = new URL(req.url)
+    const cookieless = pathname === "/mcp" || pathname.startsWith("/oauth/")
+    if (!cookieless && req.method !== "GET" && req.headers.get("sec-fetch-site") === "cross-site")
       return fail(403, "Blocked")
     try {
       return await route(req, ip)

@@ -18,9 +18,7 @@ const server = Bun.serve({
   maxRequestBodySize: 50 * 1024 * 1024,
   async fetch(req, server) {
     const { pathname } = new URL(req.url)
-    // Không để trang SPA trả lời câu hỏi dò OAuth của client MCP.
-    if (pathname.startsWith("/.well-known/")) return new Response(null, { status: 404 })
-    if (pathname.startsWith("/api/") || pathname === "/mcp") {
+    if (pathname === "/mcp" || /^\/(api|oauth|\.well-known\/oauth-[a-z-]+)(\/|$)/.test(pathname)) {
       // Sau Caddy, IP thật nằm ở cuối X-Forwarded-For.
       const forwarded = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim()
       return api(req, forwarded || server.requestIP(req)?.address)
@@ -33,7 +31,12 @@ const server = Bun.serve({
         headers: immutable ? { "cache-control": "public, max-age=31536000, immutable" } : {},
       })
     }
-    return new Response(Bun.file(join(dist, "index.html")))
+    // Không để trang SPA trả lời các câu hỏi dò khác của client.
+    if (pathname.startsWith("/.well-known/")) return new Response(null, { status: 404 })
+    return new Response(Bun.file(join(dist, "index.html")), {
+      // Không cho trang khác nhúng, để không ai lừa bấm nút Allow.
+      headers: { "x-frame-options": "DENY" },
+    })
   },
 })
 console.log(`http://localhost:${server.port}`)
