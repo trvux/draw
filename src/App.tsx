@@ -10,6 +10,7 @@ import { NameDialog, type NameRequest } from "@/components/name-dialog"
 import { SearchDialog } from "@/components/search-dialog"
 import { useTheme } from "@/components/theme-provider"
 import { TrashDialog } from "@/components/trash-dialog"
+import { Button } from "@/components/ui/button"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -134,11 +135,20 @@ export function App() {
     remove: (path) =>
       void change(path, "", async () => {
         const { id } = await api.remove(path)
+        const undo = () => {
+          toast.dismiss(id)
+          void api.restore(id).then(refresh, fail)
+        }
         toast("Moved to trash", {
+          id,
           icon: <Trash2Icon />,
           description: nameOf(path),
           duration: 8000,
-          action: { label: "Undo", onClick: () => void api.restore(id).then(refresh, fail) },
+          action: (
+            <Button variant="ghost" size="sm" className="ml-auto text-primary" onClick={undo}>
+              Undo
+            </Button>
+          ),
         })
       }),
   }
