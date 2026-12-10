@@ -143,14 +143,22 @@ function Editor({
   }, [path])
 
   // Bản vẽ rộng hơn màn hình (điện thoại) thì thu nhỏ cho vừa, không chỉ căn giữa.
+  // Khung vẽ dựng xong sau lần render đầu, nên thử lại vài khung hình cho tới khi có.
   useEffect(() => {
     if (!data) return
-    const id = requestAnimationFrame(() => {
+    let frame = 0
+    let tries = 0
+    const fit = () => {
       const api = excalidraw.current
       const elements = api?.getSceneElements() ?? []
+      if (!elements.length && ++tries < 30) {
+        frame = requestAnimationFrame(fit)
+        return
+      }
       if (elements.length) api?.scrollToContent(elements, { fitToViewport: true, viewportZoomFactor: 0.9 })
-    })
-    return () => cancelAnimationFrame(id)
+    }
+    frame = requestAnimationFrame(fit)
+    return () => cancelAnimationFrame(frame)
   }, [data])
 
   useEffect(() => {
@@ -260,7 +268,7 @@ function Editor({
         path={path}
         onBack={onBack}
         onRename={onRename}
-        className="absolute! top-18 left-3 z-5 hidden! max-w-[calc(100%-5.5rem)] group-has-[.excalidraw--mobile]/editor:flex!"
+        className="absolute! top-[calc(4.5rem+env(safe-area-inset-top))] left-[calc(0.75rem+env(safe-area-inset-left))] z-5 hidden! max-w-[calc(100%-5.5rem)] group-has-[.excalidraw--mobile]/editor:flex!"
       />
     </div>
   )
