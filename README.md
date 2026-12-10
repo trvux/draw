@@ -60,9 +60,11 @@ an open editor saves over it. `DRAW_URL` points the command at another server.
 
 ## MCP
 
-For AI apps that cannot run commands: add `https://<your server>/mcp` as a remote MCP server, with a token from
-the account menu → Connect apps sent as `Authorization: Bearer <token>`. It offers two tools, `put` and `get`.
+For AI apps: add `https://<your server>/mcp` as a remote MCP server. The app opens your browser; sign in and press
+**Allow**. It offers two tools, `put` and `get`.
 
-Claude Code: `claude mcp add --transport http draw https://<your server>/mcp --header "Authorization: Bearer <token>"`
+Claude Code: `claude mcp add --transport http draw https://<your server>/mcp`, then `/mcp` to sign in.
+
+Apps without sign-in can send a token from the account menu → Connect apps as `Authorization: Bearer <token>`.
 
 The server runs the `draw` binary for this; the Docker image includes it. Locally, install the command line first.

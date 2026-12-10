@@ -13,5 +13,7 @@
 - Up to 10 named tokens per user: list, create (shown once), revoke. Existing token keeps working.
 - Docker image builds the CLI and bundles the server.
 
-## Later
-OAuth, needed for ChatGPT on the web.
+## Sign-in (#44)
+OAuth 2.1 authorization code with PKCE: protected-resource and server metadata, dynamic client registration
+(stateless: the client id is signed), an Allow page, one-time codes valid 60 s. The access token is an ordinary
+named token, so it is listed and revocable in Connect apps. No expiry or refresh tokens.

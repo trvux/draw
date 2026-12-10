@@ -89,6 +89,6 @@ test("MCP needs a token; a session cookie or a bad token is not enough", async (
   for (const headers of [{}, { cookie }, { authorization: "Bearer nope" }] as Record<string, string>[]) {
     const res = await fetch(base + "/mcp", { method: "POST", headers, body: "{}" })
     expect(res.status).toBe(401)
-    expect(res.headers.get("www-authenticate")).toBe("Bearer")
+    expect(res.headers.get("www-authenticate")).toStartWith("Bearer ")
   }
 })
