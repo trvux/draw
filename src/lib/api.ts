@@ -1,0 +1,35 @@
+import type { Node, Trashed } from "../../server/types"
+
+export type { Node, Trashed }
+
+async function request(method: string, url: string, body?: string) {
+  const res = await fetch(url, {
+    method,
+    body,
+    headers: body ? { "content-type": "application/json" } : undefined,
+  })
+  if (!res.ok) {
+    const data = await res.json().catch(() => null)
+    throw new Error(data?.error ?? `Lỗi ${res.status}`)
+  }
+  return res.json()
+}
+
+const q = encodeURIComponent
+const send = (method: string, url: string, body: unknown) =>
+  request(method, url, JSON.stringify(body))
+
+export const api = {
+  tree: (): Promise<Node[]> => request("GET", "/api/tree"),
+  create: (path: string, dir: boolean) => send("POST", "/api/entry", { path, dir }),
+  move: (from: string, to: string) => send("PATCH", "/api/entry", { from, to }),
+  remove: (path: string) => request("DELETE", `/api/entry?path=${q(path)}`),
+  load: (path: string) => request("GET", `/api/file?path=${q(path)}`),
+  save: (path: string, json: string) => request("PUT", `/api/file?path=${q(path)}`, json),
+  trash: (): Promise<Trashed[]> => request("GET", "/api/trash"),
+  restore: (id: string) => send("POST", "/api/trash", { id }),
+  purge: (id: string) => request("DELETE", `/api/trash?id=${q(id)}`),
+}
+
+/** Bản vẽ đang mở gắn hàm lưu vào đây, để lưu xong rồi mới đổi tên/xoá. */
+export const saver = { flush: async () => {} }

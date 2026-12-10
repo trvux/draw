@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# dữ liệu và font sinh ra khi build
+data
+public/fonts
