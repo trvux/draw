@@ -5,6 +5,11 @@ type Binding = { elementId: string } | null
 type El = {
   id: string
   type?: string
+  fontFamily?: number
+  x?: number
+  y?: number
+  width?: number
+  height?: number
   isDeleted?: boolean
   containerId?: string | null
   opacity?: number
@@ -34,10 +39,27 @@ const options = (scene: Scene) => ({
   files: scene.files ?? {},
 })
 
+// Nhúng font vào SVG mất ~2 giây mỗi lần; cùng bộ font thì nhúng một lần rồi dùng lại.
+const fontStyles = new Map<string, string>()
+
+async function svgOf(o: ReturnType<typeof options>) {
+  const families = [...new Set((o.elements as El[]).filter((e) => e.type === "text").map((e) => e.fontFamily))].sort()
+  const key = families.join()
+  const cached = fontStyles.get(key)
+  if (cached === undefined) {
+    const svg = await exportToSvg(o)
+    fontStyles.set(key, svg.querySelector("style.style-fonts")?.outerHTML ?? "")
+    return svg
+  }
+  const svg = await exportToSvg({ ...o, skipInliningFonts: true })
+  svg.querySelector("defs")?.insertAdjacentHTML("afterbegin", cached)
+  return svg
+}
+
 window.renderScene = async (scene, format) => {
   await document.fonts.ready
   const o = options(scene)
-  if (format === "svg") return (await exportToSvg(o)).outerHTML
+  if (format === "svg") return (await svgOf(o)).outerHTML
   return base64(await exportToBlob({ ...o, mimeType: "image/png" }))
 }
 
@@ -62,6 +84,17 @@ window.revealStart = async (scene) => {
     const ends = [e.startBinding, e.endBinding].map((b) => (b ? steps.indexOf(b.elementId) : -1))
     steps.splice(Math.max(...ends) + 1, 0, e.id)
   }
+  // Vẽ ngay ở cỡ khung video (1920x1080): khỏi tạo ảnh to rồi để ffmpeg thu nhỏ hay phóng lại.
+  const pad = 48
+  const box = all.reduce(
+    (b, e) => ({
+      x0: Math.min(b.x0, e.x ?? 0), y0: Math.min(b.y0, e.y ?? 0),
+      x1: Math.max(b.x1, (e.x ?? 0) + (e.width ?? 0)), y1: Math.max(b.y1, (e.y ?? 0) + (e.height ?? 0)),
+    }),
+    { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
+  )
+  const scale = Math.min(1920 / (box.x1 - box.x0 + 2 * pad), 1080 / (box.y1 - box.y0 + 2 * pad))
+  options_.appState.exportScale = Math.max(0.25, Math.min(4, scale))
   reveal = { options: options_, steps }
   return steps.length
 }

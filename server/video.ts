@@ -18,7 +18,7 @@ export async function encode(frames: Blob[], step: number, ffmpeg: string | unde
         ffmpeg, "-y", "-loglevel", "error",
         "-framerate", String(1 / step), "-i", join(dir, "f%04d.png"),
         "-vf", "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:white,format=yuv420p,tpad=stop_mode=clone:stop_duration=2",
-        "-r", "30", "-c:v", "libx264", "-preset", "veryfast", "-movflags", "+faststart", out,
+        "-r", "10", "-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage", "-movflags", "+faststart", out,
       ],
       { stderr: "pipe", timeout: 90_000 }
     )
