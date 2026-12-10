@@ -10,6 +10,7 @@ const api = await createApp(data, {
   ffmpeg: process.env.FFMPEG_PATH || Bun.which("ffmpeg") || undefined,
   chrome: process.env.CHROME_PATH || Bun.which("chromium") || undefined,
   passwordHash: process.env.PASSWORD_HASH || undefined,
+  devLogin: process.env.DEV_LOGIN === "1",
   turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || undefined,
   turnstileSecretKey: process.env.TURNSTILE_SECRET_KEY || undefined,
 })

@@ -12,7 +12,9 @@ import { useEffect, useState, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { EDGES, FILL, HEAD, ROUGH, STYLE, WIDTH } from "@/components/prop-icons"
-import { BACKGROUND, STROKE } from "@/lib/palette"
+import { Input } from "@/components/ui/input"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { BACKGROUND, SHADES, STROKE } from "@/lib/palette"
 
 type Api = ExcalidrawImperativeAPI
 type Els = ReturnType<Api["getSceneElementsIncludingDeleted"]>
@@ -348,21 +350,62 @@ function Swatches({ colors, value, onPick }: { colors: string[]; value: string; 
           )}
         </button>
       ))}
-      <label
-        title="Custom colour"
-        className="relative grid size-7 cursor-pointer place-items-center overflow-hidden rounded-lg border text-muted-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
-        style={!colors.includes(value) && value !== "transparent" ? { background: value } : undefined}
-      >
-        {(colors.includes(value) || value === "transparent") && <PlusIcon className="size-4" />}
-        <input
-          type="color"
-          aria-label="Custom colour"
-          value={/^#[0-9a-f]{6}$/i.test(value) ? value : STROKE[0]}  // design-ok: canvas colour
-          onChange={(e) => onPick(e.target.value)}
-          className="absolute inset-0 cursor-pointer opacity-0"
-        />
-      </label>
+      <ColourPicker value={value} custom={!colors.includes(value) && value !== "transparent"} onPick={onPick} />
     </div>
+  )
+}
+
+function ColourPicker({ value, custom, onPick }: { value: string; custom: boolean; onPick: (c: string) => void }) {
+  // draft: chữ đang gõ dở; null thì hiện đúng màu hiện tại.
+  const [draft, setDraft] = useState<string | null>(null)
+  const hex = draft ?? value
+  const valid = /^#[0-9a-f]{6}$/i.test(hex)
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          aria-label="More colours"
+          aria-pressed={custom}
+          className="grid size-7 place-items-center overflow-hidden rounded-lg border text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:ring-2 aria-pressed:ring-ring"
+        >
+          {custom ? (
+            <span className="size-full dark:[filter:invert(93%)_hue-rotate(180deg)]" style={{ background: value }} />
+          ) : (
+            <PlusIcon className="size-4" />
+          )}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent side="right" align="start" className="w-auto gap-3 p-3">
+        <div className="grid grid-cols-9 gap-1">
+          {SHADES.map((col) =>
+            col.map((c) => (
+              <button
+                key={c}
+                aria-label={c}
+                aria-pressed={value === c}
+                onClick={() => onPick(c)}
+                className="size-6 overflow-hidden rounded-lg border outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:ring-2 aria-pressed:ring-ring"
+              >
+                <span className="block size-full dark:[filter:invert(93%)_hue-rotate(180deg)]" style={{ background: c }} />
+              </button>
+            ))
+          )}
+        </div>
+        <Input
+          value={hex}
+          aria-label="Hex colour"
+          aria-invalid={!valid}
+          maxLength={7}
+          className="h-8 font-mono text-xs"
+          onBlur={() => setDraft(null)}
+          onChange={(e) => {
+            const v = e.target.value.startsWith("#") ? e.target.value : "#" + e.target.value
+            setDraft(v)
+            if (/^#[0-9a-f]{6}$/i.test(v)) onPick(v.toLowerCase())
+          }}
+        />
+      </PopoverContent>
+    </Popover>
   )
 }
 

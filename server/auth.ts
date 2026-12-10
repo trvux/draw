@@ -18,6 +18,8 @@ export type Config = {
   /** Mật khẩu của admin (bcrypt), đặt bằng deploy/set-password. */
   passwordHash?: string
   turnstileSiteKey?: string
+  /** Chỉ bản chạy thử trên máy: GET /api/dev-login đăng nhập thẳng bằng tài khoản đầu tiên. */
+  devLogin?: boolean
   turnstileSecretKey?: string
   adminName?: string
   /** Binary `draw` cho MCP, và địa chỉ server nhìn từ chính nó. */
@@ -226,6 +228,15 @@ export async function createApp(data: string, config: Config) {
         if (!user || !hash || !ok) return fail(401, "Wrong username or password")
         tries.delete(ip)
         return signedIn(req, user)
+      }
+
+      case "GET /api/dev-login": {
+        // Chỉ khi bật cờ và chỉ từ localhost, để bản thật không bao giờ có cửa này.
+        if (!config.devLogin || !["localhost", "127.0.0.1"].includes(url.hostname)) return fail(404, "Not found")
+        const first = users[0]
+        if (!first) return fail(404, "Not found")
+        const cookieHeader = (await signedIn(req, first)).headers.get("set-cookie") ?? ""
+        return new Response(null, { status: 302, headers: { location: "/", "set-cookie": cookieHeader } })
       }
 
       case "POST /api/logout":
