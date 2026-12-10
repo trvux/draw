@@ -6,7 +6,7 @@ import {
   serializeAsJSON,
 } from "@excalidraw/excalidraw"
 import "@excalidraw/excalidraw/index.css"
-import { CheckIcon } from "lucide-react"
+import { CheckIcon, GitBranchIcon, LogOutIcon, UserPlusIcon } from "lucide-react"
 import {
   memo,
   useCallback,
@@ -51,6 +51,12 @@ async function thumbnailOf([elements, appState, files]: Change) {
     reader.readAsDataURL(blob)
   })
 }
+
+const signOut = () =>
+  api.logout().then(
+    () => location.replace("/"),
+    (e: Error) => void toast.error(e.message)
+  )
 
 function Editor({
   path,
@@ -253,16 +259,19 @@ function Editor({
           <MainMenu.DefaultItems.ClearCanvas />
           <MainMenu.Separator />
           <MainMenu.DefaultItems.ChangeCanvasBackground />
+          <MainMenu.Separator />
+          <MainMenu.ItemLink href="https://github.com/trvux/draw" icon={<GitBranchIcon />}>GitHub</MainMenu.ItemLink>
+          <MainMenu.ItemLink href="https://github.com/trvux" icon={<UserPlusIcon />}>Follow me</MainMenu.ItemLink>
+          <MainMenu.Item onSelect={signOut} icon={<LogOutIcon />}>Sign out</MainMenu.Item>
         </MainMenu>
       </Excalidraw>
-      {/* Quay lại và tên nằm góc trái, ngay dưới nút menu: cùng phía với thanh bên, khỏi kéo chuột sang phải.
-          z-3 nằm dưới lớp giao diện của Excalidraw (z-4): menu mở ra thì phủ lên đây, không bị đảo này che mục đầu.
-          Điện thoại: hàng công cụ trên kín bề ngang nên đảo xuống thấp hơn một chút. */}
+      {/* Quay lại và tên nằm ngay phải nút menu, trên cùng hàng: menu và bảng thuộc tính của Excalidraw mở xuống dưới nên không bị che.
+          Màn hẹp thì tên co lại, còn mỗi nút quay lại. Điện thoại: hàng công cụ trên kín bề ngang nên đảo xuống dưới nút menu. */}
       <EditorBar
         path={path}
         onBack={onBack}
         onRename={onRename}
-        className="absolute! top-[calc(3.75rem+env(safe-area-inset-top))] left-[calc(0.75rem+env(safe-area-inset-left))] z-3 max-w-[calc(100%-5.5rem)] group-has-[.excalidraw--mobile]/editor:top-[calc(4.5rem+env(safe-area-inset-top))]"
+        className="absolute! top-[calc(1rem+env(safe-area-inset-top))] left-[calc(3.75rem+env(safe-area-inset-left))] z-3 max-w-[max(2.25rem,calc(50%-305px-3.75rem))] overflow-hidden group-has-[.excalidraw--mobile]/editor:top-[calc(4.5rem+env(safe-area-inset-top))] group-has-[.excalidraw--mobile]/editor:left-[calc(0.75rem+env(safe-area-inset-left))] group-has-[.excalidraw--mobile]/editor:max-w-[calc(100%-5.5rem)]"
       >
         {/* Điện thoại: menu, undo, redo thay thanh đáy của Excalidraw. */}
         <div className="hidden group-has-[.excalidraw--mobile]/editor:contents">
