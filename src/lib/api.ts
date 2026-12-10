@@ -23,7 +23,7 @@ export const api = {
   tree: (): Promise<Node[]> => request("GET", "/api/tree"),
   create: (path: string, dir: boolean) => send("POST", "/api/entry", { path, dir }),
   move: (from: string, to: string) => send("PATCH", "/api/entry", { from, to }),
-  remove: (path: string) => request("DELETE", `/api/entry?path=${q(path)}`),
+  remove: (path: string): Promise<{ id: string }> => request("DELETE", `/api/entry?path=${q(path)}`),
   load: (path: string) => request("GET", `/api/file?path=${q(path)}`),
   save: (path: string, json: string) => request("PUT", `/api/file?path=${q(path)}`, json),
   trash: (): Promise<Trashed[]> => request("GET", "/api/trash"),

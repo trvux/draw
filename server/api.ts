@@ -107,7 +107,7 @@ export function createHandler(root: string) {
         await mkdir(join(trash, id), { recursive: true })
         await writeFile(join(trash, id, "meta.json"), JSON.stringify({ path, dir: source.dir }))
         await rename(source.full, join(trash, id, "item"))
-        return {}
+        return { id }
       }
 
       case "GET /api/file": {
