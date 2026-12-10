@@ -13,6 +13,9 @@ RUN bun build server/index.ts --target=bun --outfile=out/index.js
 
 FROM oven/bun:1-alpine
 WORKDIR /app
+# Chromium không giao diện cho /api/render (PNG/SVG) và ffmpeg cho /api/video.
+RUN apk add --no-cache chromium ffmpeg
+ENV CHROME_PATH=/usr/bin/chromium
 COPY --from=build /app/dist dist
 COPY --from=build /app/out server
 COPY --from=cli /draw /usr/local/bin/draw

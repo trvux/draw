@@ -17,10 +17,24 @@ import (
 
 const usage = `draw put <folder/name> [--force]   draw the diagram read from stdin
 draw get [folder/name]             print a diagram as text, or list drawings
+draw down <folder/name> [-o file] [--format png|svg|excalidraw]
+                                   save a drawing as an image or file (png by default; -o - prints it)
+draw pen <folder/name> [--at x,y|image]
+                                   add pen strokes, text, boxes, arrows from stdin (see below)
+draw img <folder/name> <file> [--at x,y|image] [--width N]
+                                   put a PNG/JPEG/GIF on the canvas, then annotate it with pen --at image
+draw x <folder/name> [-o file] [--step seconds]
+                                   make an mp4 that reveals the drawing step by step (0.8 s per step)
 draw login                         save the API token read from stdin
 
   web "Web app" -> api -> db "Postgres" : SQL
   api -> auth : verify
+
+pen lines (coordinates are relative to --at; default is free space right of the content):
+  #e03131 w3 M10 10 C20 0 40 0 50 10 Z     stroke: SVG path data, colour/width optional
+  text 40,200 "Hello" 24 #1971c2           text x,y, size, colour
+  box 10,10 200,80                         rectangle x,y,width,height
+  arrow 10,10 120,60                       arrow from x,y to x,y
 `
 
 func main() {
@@ -129,11 +143,19 @@ func list(out io.Writer, entries []entry) {
 
 func run(args []string, in io.Reader, out io.Writer) error {
 	force := false
+	opt := map[string]string{"--format": "png"}
 	var rest []string
-	for _, a := range args {
-		if a == "--force" {
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; a {
+		case "--force":
 			force = true
-		} else {
+		case "--format", "-o", "--at", "--width", "--step":
+			if i+1 == len(args) {
+				return fmt.Errorf("%s needs a value", a)
+			}
+			i++
+			opt[a] = args[i]
+		default:
 			rest = append(rest, a)
 		}
 	}
@@ -175,6 +197,48 @@ func run(args []string, in io.Reader, out io.Writer) error {
 		}
 		fmt.Fprintf(out, "%s/#%s\n", c.base, strings.ReplaceAll(url.QueryEscape(path), "+", "%20"))
 		return nil
+
+	case command == "down" && len(rest) == 2:
+		return down(out, path, opt["--format"], opt["-o"])
+
+	case command == "pen" && len(rest) == 2:
+		source, err := io.ReadAll(in)
+		if err != nil {
+			return err
+		}
+		shapes, err := ParsePen(string(source))
+		if err != nil {
+			return err
+		}
+		if len(shapes) == 0 {
+			return errors.New("nothing to draw: send pen lines on stdin")
+		}
+		return edit(out, path, opt["--at"], func(d *doc, o [2]float64) (string, error) {
+			d.addShapes(shapes, o)
+			return fmt.Sprintf("%d drawn at %.0f,%.0f", len(shapes), o[0], o[1]), nil
+		})
+
+	case command == "img" && len(rest) == 3:
+		return edit(out, path, opt["--at"], func(d *doc, o [2]float64) (string, error) {
+			w, h, err := d.addImage(rest[2], o, num(opt["--width"]))
+			return fmt.Sprintf("image at %.0f,%.0f size %.0fx%.0f", o[0], o[1], w, h), err
+		})
+
+	case command == "x" && len(rest) == 2:
+		step := "0.8"
+		if v := opt["--step"]; v != "" {
+			step = v
+		}
+		c, err := newClient()
+		if err != nil {
+			return err
+		}
+		web.Timeout = 3 * time.Minute // encoding a video takes seconds, not milliseconds
+		data, err := c.call("GET", "/api/video?step="+url.QueryEscape(step)+"&path="+url.QueryEscape(path), nil)
+		if err != nil {
+			return err
+		}
+		return saveTo(out, data, opt["-o"], filepath.Base(path)+".mp4")
 
 	case command == "get" && len(rest) <= 2:
 		c, err := newClient()
@@ -238,4 +302,67 @@ func login(in io.Reader, out io.Writer) error {
 	}
 	fmt.Fprintln(out, "Saved to", path)
 	return nil
+}
+
+// edit loads a drawing (or starts one), lets change add to it, saves it and reports what it did and the link.
+func edit(out io.Writer, path, at string, change func(d *doc, origin [2]float64) (string, error)) error {
+	c, err := newClient()
+	if err != nil {
+		return err
+	}
+	d, exists, err := c.load(path)
+	if err != nil {
+		return err
+	}
+	o, err := d.origin(at)
+	if err != nil {
+		return err
+	}
+	report, err := change(d, o)
+	if err != nil {
+		return err
+	}
+	if err := c.store(path, d, exists); err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "%s\n%s/#%s\n", report, c.base, strings.ReplaceAll(url.QueryEscape(path), "+", "%20"))
+	return nil
+}
+
+// down saves a drawing as an image (rendered by the server so it looks like the web) or as the raw file.
+func down(out io.Writer, path, format, output string) error {
+	endpoint, ext := "/api/render?format="+url.QueryEscape(format)+"&path="+url.QueryEscape(path), format
+	switch format {
+	case "png", "svg":
+	case "excalidraw":
+		endpoint = "/api/file?path=" + url.QueryEscape(path)
+	default:
+		return fmt.Errorf("unknown format %q: use png, svg or excalidraw", format)
+	}
+	c, err := newClient()
+	if err != nil {
+		return err
+	}
+	data, err := c.call("GET", endpoint, nil)
+	if err != nil {
+		return err
+	}
+	return saveTo(out, data, output, filepath.Base(path)+"."+ext)
+}
+
+// saveTo writes data to the file named by -o (or the default name) and prints where; "-" prints the data itself.
+func saveTo(out io.Writer, data []byte, output, fallback string) error {
+	if output == "-" {
+		_, err := out.Write(data)
+		return err
+	}
+	if output == "" {
+		output = fallback
+	}
+	if err := os.WriteFile(output, data, 0o644); err != nil {
+		return err
+	}
+	abs, err := filepath.Abs(output)
+	fmt.Fprintln(out, abs)
+	return err
 }

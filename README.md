@@ -53,6 +53,22 @@ END
 
 draw get             # list drawings
 draw get work/auth   # read one back as text, including hand edits
+draw down work/auth  # save work/auth as auth.png (--format svg|excalidraw, -o file, -o - for stdout)
+draw x work/auth     # make auth.mp4 that reveals the drawing step by step (--step 0.8, -o file)
+
+# Freehand: strokes are SVG path data; text, box and arrow take x,y numbers.
+draw pen pets/cat <<'END'
+#1e1e1e w3 M60 120 C60 60 140 60 140 120 C140 170 60 170 60 120 Z
+text 70,190 "meow" 28 #e03131
+END
+
+# Explain an image: put it on the canvas, then annotate in its own coordinates.
+draw img notes/code ./screenshot.png
+draw pen notes/code --at image <<'END'
+box 20,40 300,24 #e03131
+arrow 340,52 420,90 #e03131
+text 430,90 "this loop is O(n²)" 20 #e03131
+END
 ```
 
 `put` does not replace an existing drawing unless you add `--force`. Close the drawing in the browser first:
