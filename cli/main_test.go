@@ -92,7 +92,7 @@ func TestDown(t *testing.T) {
 	}
 }
 
-func TestX(t *testing.T) {
+func TestVideo(t *testing.T) {
 	var asked string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		asked = r.URL.Path + "?" + r.URL.RawQuery
@@ -104,7 +104,7 @@ func TestX(t *testing.T) {
 	t.Chdir(t.TempDir())
 
 	var out strings.Builder
-	if err := run([]string{"x", "sys/design", "--step", "1.5"}, strings.NewReader(""), &out); err != nil {
+	if err := run([]string{"video", "sys/design", "--step", "1.5"}, strings.NewReader(""), &out); err != nil {
 		t.Fatal(err)
 	}
 	if asked != "/api/video?step=1.5&path=sys%2Fdesign" {

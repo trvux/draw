@@ -6,7 +6,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { createHandler } from "./api"
 import { serveMcp } from "./mcp"
 import { createRenderer, type Format } from "./render"
-import { encode } from "./video"
+import { encode, MAX_FRAMES } from "./video"
 import { createOAuth, publicUrl } from "./oauth"
 import type { Member, Token } from "./types"
 
@@ -302,7 +302,7 @@ export async function createApp(data: string, config: Config) {
       const file = await handle(new Request(new URL(`/api/file${url.search}`, url)))
       if (!file.ok) return file
       try {
-        const video = await encode(await render.frames(await file.json()), step, config.ffmpeg)
+        const video = await encode(await render.frames(await file.json(), MAX_FRAMES), step, config.ffmpeg)
         return new Response(video, { headers: { "content-type": "video/mp4" } })
       } catch (e) {
         return fail(503, (e as Error).message)

@@ -54,7 +54,7 @@ END
 draw get             # list drawings
 draw get work/auth   # read one back as text, including hand edits
 draw down work/auth  # save work/auth as auth.png (--format svg|excalidraw, -o file, -o - for stdout)
-draw x work/auth     # make auth.mp4 that reveals the drawing step by step (--step 0.8, -o file)
+draw video work/auth # make auth.mp4 that reveals the drawing step by step (--step 0.8, -o file)
 
 # Freehand: strokes are SVG path data; text, box and arrow take x,y numbers.
 draw pen pets/cat <<'END'
