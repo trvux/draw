@@ -29,8 +29,22 @@ test("create, save and read a drawing in a nested folder", async () => {
   expect((await call("PUT", file("dự án/sơ đồ"), { elements: [1] })).status).toBe(200)
   expect(await (await call("GET", file("dự án/sơ đồ"))).json()).toEqual({ elements: [1] })
   expect(await tree()).toEqual([
-    { name: "dự án", path: "dự án", children: [{ name: "sơ đồ", path: "dự án/sơ đồ" }] },
+    {
+      name: "dự án",
+      path: "dự án",
+      children: [{ name: "sơ đồ", path: "dự án/sơ đồ", updated: expect.any(Number) }],
+    },
   ])
+})
+
+test("serves the thumbnail stored inside a drawing", async () => {
+  const thumb = "/api/thumb?path=" + encodeURIComponent("dự án/sơ đồ")
+  expect((await call("GET", thumb)).status).toBe(404)
+  await call("PUT", file("dự án/sơ đồ"), { thumbnail: "data:image/webp;base64," + btoa("img") })
+  const res = await call("GET", thumb)
+  expect(res.headers.get("content-type")).toBe("image/webp")
+  expect(await res.text()).toBe("img")
+  await call("PUT", file("dự án/sơ đồ"), { elements: [1] })
 })
 
 test("never overwrites an existing entry", async () => {

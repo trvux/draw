@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@excalidraw/excalidraw": "^0.18.1",
-    "@fontsource-variable/assistant": "^5.3.1",
+    "@fontsource-variable/geist": "^5.3.1",
     "@tailwindcss/vite": "^4",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",

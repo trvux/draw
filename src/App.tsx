@@ -1,30 +1,27 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react"
+import { flushSync } from "react-dom"
 import { toast } from "sonner"
 
-import { AppSidebar, type Actions } from "@/components/app-sidebar"
+import { AppSidebar } from "@/components/app-sidebar"
+import { EditorBar } from "@/components/editor-bar"
+import { Library } from "@/components/library"
 import { NameDialog, type NameRequest } from "@/components/name-dialog"
 import { SearchDialog } from "@/components/search-dialog"
 import { useTheme } from "@/components/theme-provider"
-import { TopBar } from "@/components/top-bar"
 import { TrashDialog } from "@/components/trash-dialog"
-import { Button } from "@/components/ui/button"
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import type { Actions } from "@/lib/actions"
 import { api, saver, type Node } from "@/lib/api"
+import { childrenOf, join, nameOf, parentOf, parseHash, toHash, type View } from "@/lib/paths"
 
-// Khung vẽ nặng, tải riêng để sidebar hiện ngay.
+// Khung vẽ nặng, tải riêng để trang chủ hiện ngay.
 const Editor = lazy(() => import("@/components/editor"))
-
-const join = (folder: string, name: string) => (folder ? `${folder}/${name}` : name)
-const parentOf = (path: string) => path.split("/").slice(0, -1).join("/")
-const nameOf = (path: string) => path.split("/").pop()!
-const fromHash = () => decodeURIComponent(location.hash.slice(1))
 
 export function App() {
   const [tree, setTree] = useState<Node[]>([])
-  const [current, setCurrent] = useState(fromHash)
+  const [view, setView] = useState<View>(() => parseHash(location.hash))
   const [naming, setNaming] = useState<NameRequest | null>(null)
   const [trashOpen, setTrashOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -36,32 +33,43 @@ export function App() {
     () => api.tree().then(setTree, (e) => void toast.error(e.message)),
     []
   )
-  useEffect(() => void refresh(), [refresh])
 
   useEffect(() => {
-    const onHash = () => setCurrent(fromHash())
+    void refresh()
+    saver.afterExit = refresh
+    const onHash = () => {
+      const next = parseHash(location.hash)
+      // Chuyển cảnh mờ dần giữa trang chủ, folder và khung vẽ.
+      if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches)
+        return setView(next)
+      document.startViewTransition(() => flushSync(() => setView(next)))
+    }
     addEventListener("hashchange", onHash)
     return () => removeEventListener("hashchange", onHash)
-  }, [])
+  }, [refresh])
 
-  const open = (path: string) => {
-    history.replaceState(null, "", path ? `#${encodeURIComponent(path)}` : location.pathname)
-    setCurrent(path)
+  // Đổi địa chỉ bằng hash để nút Back của trình duyệt dùng được.
+  const go = (next: View) => {
+    location.hash = toHash(next)
   }
 
-  /** Đổi tên, chuyển hoặc xoá. Nếu đụng bản vẽ đang mở: lưu, đóng, làm, mở lại. */
+  const fail = (e: unknown) => void toast.error((e as Error).message)
+
+  /** Đổi tên, chuyển hoặc xoá. Nếu đụng thứ đang mở: lưu, rời đi, làm, quay lại. */
   async function change(path: string, next: string, action: () => Promise<unknown>) {
-    const affected = current === path || current.startsWith(path + "/")
+    const open = view.type === "recent" ? "" : view.path
+    const affected = open === path || open.startsWith(path + "/")
     if (affected) {
-      await saver.flush()
-      open("")
+      if (view.type === "drawing") await saver.flush()
+      go({ type: "recent" })
     }
     try {
       await action()
-      if (affected && next) open(next + current.slice(path.length))
+      if (affected && next && view.type !== "recent")
+        go({ type: view.type, path: next + open.slice(path.length) })
     } catch (e) {
-      if (affected) open(current)
-      toast.error((e as Error).message)
+      if (affected) go(view)
+      fail(e)
     }
     await refresh()
   }
@@ -71,20 +79,32 @@ export function App() {
   }
 
   const actions: Actions = {
-    open,
-    create: (parent, dir) =>
+    go,
+    /** Một cú bấm là vẽ được ngay, đổi tên sau. */
+    newDrawing: async (folder) => {
+      const taken = new Set(childrenOf(tree, folder).map((n) => n.name))
+      let name = "Chưa đặt tên"
+      for (let i = 2; taken.has(name); i++) name = `Chưa đặt tên ${i}`
+      try {
+        await api.create(join(folder, name), false)
+        await refresh()
+        go({ type: "drawing", path: join(folder, name) })
+      } catch (e) {
+        fail(e)
+      }
+    },
+    newFolder: (parent) =>
       setNaming({
-        title: dir ? (parent ? "Folder mới" : "Project mới") : "Bản vẽ mới",
+        title: parent ? "Folder mới" : "Project mới",
         initial: "",
         submit: async (name) => {
-          const path = join(parent, name)
           try {
-            await api.create(path, dir)
-            if (!dir) open(path)
+            await api.create(join(parent, name), true)
+            await refresh()
+            go({ type: "folder", path: join(parent, name) })
           } catch (e) {
-            toast.error((e as Error).message)
+            fail(e)
           }
-          await refresh()
         },
       }),
     rename: (path) =>
@@ -103,65 +123,53 @@ export function App() {
       }),
   }
 
-  /** Một cú bấm là vẽ được ngay: tạo cạnh bản vẽ đang mở, đổi tên sau. */
-  async function newDrawing() {
-    const folder = parentOf(current)
-    let siblings = tree
-    for (const part of folder ? folder.split("/") : [])
-      siblings = siblings.find((n) => n.name === part)?.children ?? []
-    const taken = new Set(siblings.map((n) => n.name))
-    let name = "Chưa đặt tên"
-    for (let i = 2; taken.has(name); i++) name = `Chưa đặt tên ${i}`
-    try {
-      await api.create(join(folder, name), false)
-      open(join(folder, name))
-    } catch (e) {
-      toast.error((e as Error).message)
-    }
+  const back = async (path: string) => {
+    await saver.flush()
     await refresh()
+    const folder = parentOf(path)
+    go(folder ? { type: "folder", path: folder } : { type: "recent" })
   }
 
   return (
     <TooltipProvider>
       <SidebarProvider defaultOpen={!document.cookie.includes("sidebar_state=false")}>
-        <AppSidebar
-          tree={tree}
-          current={current}
-          actions={actions}
-          dark={dark}
-          onToggleTheme={() => setTheme(dark ? "light" : "dark")}
-          onOpenTrash={() => setTrashOpen(true)}
-          onNewDrawing={newDrawing}
-          onSearch={() => setSearchOpen(true)}
-        />
-        <SidebarInset className="h-svh min-w-0 overflow-hidden">
-          <TopBar path={current} onRename={() => actions.rename(current)} />
-          <div className="relative min-h-0 flex-1">
-            {current ? (
-              <div className="absolute inset-0">
+        {view.type === "drawing" ? (
+          <main className="flex h-svh w-full min-w-0 flex-col">
+            <EditorBar path={view.path} onBack={() => back(view.path)} onRename={() => actions.rename(view.path)} />
+            <div className="relative min-h-0 flex-1">
+              <div key={view.path} className="absolute inset-0 animate-in fade-in duration-300">
                 <Suspense fallback={null}>
-                  <Editor key={current} path={current} dark={dark} />
+                  <Editor key={view.path} path={view.path} dark={dark} />
                 </Suspense>
               </div>
-            ) : (
-              <Empty className="h-full">
-                <EmptyHeader>
-                  <EmptyTitle>Chưa mở bản vẽ nào</EmptyTitle>
-                  <EmptyDescription>Chọn ở thanh bên, hoặc tạo bản vẽ mới.</EmptyDescription>
-                </EmptyHeader>
-                <EmptyContent>
-                  <Button onClick={newDrawing}>Bản vẽ mới</Button>
-                </EmptyContent>
-              </Empty>
-            )}
-          </div>
-        </SidebarInset>
+            </div>
+          </main>
+        ) : (
+          <>
+            <AppSidebar
+              tree={tree}
+              view={view}
+              actions={actions}
+              dark={dark}
+              onToggleTheme={() => setTheme(dark ? "light" : "dark")}
+              onOpenTrash={() => setTrashOpen(true)}
+              onSearch={() => setSearchOpen(true)}
+            />
+            <SidebarInset className="h-svh min-w-0 overflow-hidden">
+              <Library key={toHash(view)} tree={tree} view={view} actions={actions} />
+            </SidebarInset>
+          </>
+        )}
         <SearchDialog
           open={searchOpen}
           onOpenChange={setSearchOpen}
           tree={tree}
-          onPick={open}
-          onNewDrawing={newDrawing}
+          onPick={(path) => go({ type: "drawing", path })}
+          onNewDrawing={() =>
+            actions.newDrawing(
+              view.type === "folder" ? view.path : view.type === "drawing" ? parentOf(view.path) : ""
+            )
+          }
         />
         <NameDialog request={naming} onClose={() => setNaming(null)} />
         <TrashDialog open={trashOpen} onClose={() => setTrashOpen(false)} onRestored={refresh} />

@@ -1,13 +1,13 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/assistant";
+@import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
-    --font-sans: 'Assistant Variable', sans-serif;
+    --font-sans: 'Geist Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -43,7 +43,7 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Màu, bo góc và font theo design token của Excalidraw. */
+/* Màu và bo góc theo design token của Excalidraw; font Geist vì có tiếng Việt. */
 :root {
     --background: #ffffff;
     --foreground: #1b1b1f;
@@ -63,7 +63,7 @@
     --border: #e3e2ee;
     --input: #e3e2ee;
     --ring: #6965db;
-    --sidebar: #ffffff;
+    --sidebar: #f7f7fb;
     --sidebar-foreground: #1b1b1f;
     --sidebar-primary: #6965db;
     --sidebar-primary-foreground: #ffffff;
@@ -93,7 +93,7 @@
     --border: #46464f;
     --input: #46464f;
     --ring: #a8a5ff;
-    --sidebar: #232329;
+    --sidebar: #1b1b1f;
     --sidebar-foreground: #e3e3e8;
     --sidebar-primary: #a8a5ff;
     --sidebar-primary-foreground: #121212;
@@ -116,4 +116,10 @@
   html {
     @apply font-sans;
     }
+}
+
+/* Giao diện của Excalidraw dùng chung font với app. */
+body .excalidraw {
+    --ui-font: 'Geist Variable', sans-serif;
+    font-family: var(--ui-font);
 }

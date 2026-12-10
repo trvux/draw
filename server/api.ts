@@ -55,7 +55,7 @@ export function createHandler(root: string) {
           const path = rel ? `${rel}/${name}` : name
           return e.isDirectory()
             ? { name, path, children: await list(path) }
-            : { name, path }
+            : { name, path, updated: Math.round((await stat(join(root, rel, e.name))).mtimeMs) }
         })
     )
     return nodes.sort(
@@ -114,6 +114,17 @@ export function createHandler(root: string) {
         const file = Bun.file(fileOf(query("path")))
         if (!(await file.exists())) throw new HttpError(404, "Không tìm thấy")
         return new Response(file, { headers: { "content-type": "application/json" } })
+      }
+
+      case "GET /api/thumb": {
+        const file = Bun.file(fileOf(query("path")))
+        const scene = (await file.exists()) ? await file.json().catch(() => null) : null
+        const match = /^data:(image\/(?:webp|png));base64,(.+)$/.exec(scene?.thumbnail ?? "")
+        if (!match) throw new HttpError(404, "Chưa có hình")
+        return new Response(Buffer.from(match[2], "base64"), {
+          // URL kèm thời gian sửa (?v=) nên cache được vĩnh viễn.
+          headers: { "content-type": match[1], "cache-control": "private, max-age=31536000, immutable" },
+        })
       }
 
       case "PUT /api/file": {
