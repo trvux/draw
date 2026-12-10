@@ -7,8 +7,7 @@ import { ThemeProvider } from "@/components/theme-provider.tsx"
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {/* Mặc định sáng: dark mode của Excalidraw dùng CSS filter, tụt một nửa FPS. */}
-    <ThemeProvider defaultTheme="light">
+    <ThemeProvider>
       <App />
     </ThemeProvider>
   </StrictMode>

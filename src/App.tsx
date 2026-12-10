@@ -3,11 +3,13 @@ import { toast } from "sonner"
 
 import { AppSidebar, type Actions } from "@/components/app-sidebar"
 import { NameDialog, type NameRequest } from "@/components/name-dialog"
+import { SearchDialog } from "@/components/search-dialog"
 import { useTheme } from "@/components/theme-provider"
+import { TopBar } from "@/components/top-bar"
 import { TrashDialog } from "@/components/trash-dialog"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { api, saver, type Node } from "@/lib/api"
@@ -25,6 +27,7 @@ export function App() {
   const [current, setCurrent] = useState(fromHash)
   const [naming, setNaming] = useState<NameRequest | null>(null)
   const [trashOpen, setTrashOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const { theme, setTheme } = useTheme()
   const dark =
     theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches)
@@ -100,9 +103,27 @@ export function App() {
       }),
   }
 
+  /** Một cú bấm là vẽ được ngay: tạo cạnh bản vẽ đang mở, đổi tên sau. */
+  async function newDrawing() {
+    const folder = parentOf(current)
+    let siblings = tree
+    for (const part of folder ? folder.split("/") : [])
+      siblings = siblings.find((n) => n.name === part)?.children ?? []
+    const taken = new Set(siblings.map((n) => n.name))
+    let name = "Chưa đặt tên"
+    for (let i = 2; taken.has(name); i++) name = `Chưa đặt tên ${i}`
+    try {
+      await api.create(join(folder, name), false)
+      open(join(folder, name))
+    } catch (e) {
+      toast.error((e as Error).message)
+    }
+    await refresh()
+  }
+
   return (
     <TooltipProvider>
-      <SidebarProvider>
+      <SidebarProvider defaultOpen={!document.cookie.includes("sidebar_state=false")}>
         <AppSidebar
           tree={tree}
           current={current}
@@ -110,27 +131,38 @@ export function App() {
           dark={dark}
           onToggleTheme={() => setTheme(dark ? "light" : "dark")}
           onOpenTrash={() => setTrashOpen(true)}
+          onNewDrawing={newDrawing}
+          onSearch={() => setSearchOpen(true)}
         />
         <SidebarInset className="h-svh min-w-0 overflow-hidden">
-          {current ? (
-            <Suspense fallback={null}>
-              <Editor key={current} path={current} dark={dark} />
-            </Suspense>
-          ) : (
-            <>
-              <SidebarTrigger className="m-3" />
-              <Empty>
+          <TopBar path={current} onRename={() => actions.rename(current)} />
+          <div className="relative min-h-0 flex-1">
+            {current ? (
+              <div className="absolute inset-0">
+                <Suspense fallback={null}>
+                  <Editor key={current} path={current} dark={dark} />
+                </Suspense>
+              </div>
+            ) : (
+              <Empty className="h-full">
                 <EmptyHeader>
                   <EmptyTitle>Chưa mở bản vẽ nào</EmptyTitle>
                   <EmptyDescription>Chọn ở thanh bên, hoặc tạo bản vẽ mới.</EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
-                  <Button onClick={() => actions.create("", false)}>Bản vẽ mới</Button>
+                  <Button onClick={newDrawing}>Bản vẽ mới</Button>
                 </EmptyContent>
               </Empty>
-            </>
-          )}
+            )}
+          </div>
         </SidebarInset>
+        <SearchDialog
+          open={searchOpen}
+          onOpenChange={setSearchOpen}
+          tree={tree}
+          onPick={open}
+          onNewDrawing={newDrawing}
+        />
         <NameDialog request={naming} onClose={() => setNaming(null)} />
         <TrashDialog open={trashOpen} onClose={() => setTrashOpen(false)} onRestored={refresh} />
         <Toaster />

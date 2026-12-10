@@ -33,3 +33,20 @@ export const api = {
 
 /** Bản vẽ đang mở gắn hàm lưu vào đây, để lưu xong rồi mới đổi tên/xoá. */
 export const saver = { flush: async () => {} }
+
+export type SaveState = "saved" | "saving" | "error"
+
+// Tách khỏi state của App để đổi trạng thái không render lại khung vẽ.
+let state: SaveState = "saved"
+const listeners = new Set<() => void>()
+export const saveState = {
+  get: () => state,
+  set(next: SaveState) {
+    state = next
+    listeners.forEach((notify) => notify())
+  },
+  subscribe(notify: () => void) {
+    listeners.add(notify)
+    return () => void listeners.delete(notify)
+  },
+}
