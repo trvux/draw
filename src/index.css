@@ -87,7 +87,8 @@
     /* Điều khiển nổi trong khung vẽ (xem docs/design.md). Số đo theo giao diện của Excalidraw. */
     --float-size: 2.25rem;
     --float-edge: 1rem;
-    --float-after-menu: 3.75rem;
+    --float-after-menu: 3.5rem;
+    --float-pill-min: 3.75rem;
     --float-after-history: 15rem;
     --toolbar-half-width: 305px;
 }

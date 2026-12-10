@@ -51,16 +51,21 @@ export function Minimap({ editor, dark }: { editor: { current: Api | null }; dar
       el.width = W * dpr
       el.height = H * dpr
       ctx.scale(dpr, dpr)
-      ctx.fillStyle = dark ? "rgba(160,160,180,0.45)" : "rgba(110,110,130,0.4)"
+      // Màu lấy từ design token nên đổi theo giao diện sáng/tối và theo token mới.
+      const token = (name: string) => getComputedStyle(el).getPropertyValue(name).trim()
+      ctx.globalAlpha = 0.45
+      ctx.fillStyle = token("--muted-foreground")
       for (const e of els) {
         const w = Math.max(1.5, Math.abs(e.width) * k)
         const h = Math.max(1.5, Math.abs(e.height) * k)
         ctx.fillRect(Math.min(e.x, e.x + e.width) * k + ox, Math.min(e.y, e.y + e.height) * k + oy, w, h)
       }
-      ctx.fillStyle = "rgba(105,101,219,0.16)"
-      ctx.strokeStyle = "#6965db"
-      ctx.lineWidth = 1.5
+      ctx.globalAlpha = 0.16
+      ctx.fillStyle = token("--primary")
       ctx.fillRect(view.x * k + ox, view.y * k + oy, view.w * k, view.h * k)
+      ctx.globalAlpha = 1
+      ctx.strokeStyle = token("--primary")
+      ctx.lineWidth = 1.5
       ctx.strokeRect(view.x * k + ox, view.y * k + oy, view.w * k, view.h * k)
     }
     const queue = () => {

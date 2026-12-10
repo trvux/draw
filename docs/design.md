@@ -21,7 +21,8 @@ Controls drawn over the editor share one size and one shadow so they line up wit
 |---|---|---|
 | `--float-size` | 2.25rem | height/width of a floating control (matches Excalidraw's 36 px buttons) |
 | `--float-edge` | 1rem | gap to the window edge |
-| `--float-after-menu` | 3.75rem | left offset that clears the hamburger button |
+| `--float-after-menu` | 3.5rem | left offset that clears the hamburger button |
+| `--float-pill-min` | 3.75rem | narrowest the back pill gets (arrow + save dot) |
 | `--float-after-history` | 15rem | left offset that clears zoom + undo/redo |
 | `--toolbar-half-width` | 305px | half of Excalidraw's tool row plus a gap; floating items on the left must end before `50% - this` |
 
@@ -36,6 +37,9 @@ Rules learned the hard way:
 - Sidebar shows on every folder/home view; going Back from a drawing opens it.
 - Thumbnails come from `/api/thumb`, rendered on demand for drawings the editor never saved.
 - Hash routing (`#folder/name`) so the browser Back button works.
+
+## Automated check
+`bun run check:design` (runs in CI) fails on raw hex colours, arbitrary radius, shadow, text size or `z-` index in `src/components/` outside `ui/`. Use a token instead. A line that really needs a raw value (canvas drawing) ends with `// design-ok: <reason>`.
 
 ## Checklist for UI changes
 1. Semantic colour, token radius and shadow.

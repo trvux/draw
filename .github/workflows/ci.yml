@@ -13,6 +13,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run lint
+      - run: bun run check:design
       - run: bun run build
       - uses: actions/setup-go@v5
         with:
