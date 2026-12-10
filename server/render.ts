@@ -80,17 +80,32 @@ export function createRenderer(pageUrl: string, chrome: string | undefined) {
      * Mỗi bản vẽ một cảnh (trạng thái cuối). tween > 0: thêm tween khung chuyển động giữa hai cảnh cùng cấu trúc.
      * Cảnh chính được giữ `hold` khung; khung chuyển động chỉ một.
      */
-    async finals(scenes: unknown[], limit: number, tween = 0, hold = 1): Promise<Blob[]> {
+    async finals(scenes: unknown[], limit: number, tween = 0, hold = 1, smooth = false): Promise<Blob[]> {
       const plan: { scene: unknown; key: boolean }[] = []
       scenes.forEach((scene, i) => {
         plan.push({ scene, key: true })
         const next = scenes[i + 1]
         for (let j = 1; next !== undefined && j <= tween; j++) {
-          const mid = between(scene as never, next as never, j / (tween + 1))
+          const mid = between(scene as never, next as never, j / (tween + 1), smooth ? { before: scenes[i - 1] as never, after: scenes[i + 2] as never } : undefined)
           if (!mid) break
           plan.push({ scene: mid, key: false })
         }
       })
+      // Mọi khung chung một khung hình: không thì người đi ra mép làm cả cảnh co giãn từng khung.
+      const boxes = plan.flatMap(({ scene }) => ((scene as { elements?: Record<string, number>[] }).elements ?? []).filter((e) => !e.isDeleted))
+      if (boxes.length > 0) {
+        const x0 = Math.min(...boxes.map((e) => e.x!))
+        const y0 = Math.min(...boxes.map((e) => e.y!))
+        const x1 = Math.max(...boxes.map((e) => e.x! + (e.width ?? 0)))
+        const y1 = Math.max(...boxes.map((e) => e.y! + (e.height ?? 0)))
+        for (const item of plan) {
+          const sc = item.scene as { elements: Record<string, unknown>[] }
+          const first = sc.elements.find((e) => !e.isDeleted)
+          if (!first) continue
+          const frame = { ...first, id: "__frame", type: "rectangle", x: x0, y: y0, width: x1 - x0, height: y1 - y0, angle: 0, strokeColor: "transparent", backgroundColor: "transparent", points: undefined, boundElements: null }
+          item.scene = { ...sc, elements: [...sc.elements, frame] }
+        }
+      }
       if (plan.length > limit) throw new Error(`At most ${limit} frames to draw per video (got ${plan.length})`)
       return enqueue(async (page) => {
         const frames: Blob[] = []

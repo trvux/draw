@@ -23,9 +23,10 @@ draw pen <folder/name> [--at x,y|image] [--base other]
                                    add pen strokes, text, boxes, arrows from stdin (see below)
 draw img <folder/name> <file> [--at x,y|image] [--width N]
                                    put a PNG/JPEG/GIF on the canvas, then annotate it with pen --at image
-draw video <folder/name>... [-o file] [--step seconds] [--tween N]
+draw video <folder/name>... [-o file] [--step seconds] [--tween N] [--ease smooth] [--fps N]
                                    mp4: one drawing revealed step by step, or several as scenes (0.8 s each);
-                                   --tween N adds N moving frames between scenes of the same structure
+                                   --tween N adds N moving frames between scenes of the same structure;
+                                   --ease smooth curves the motion through the scenes (no stop at each), --fps 5-30
 draw login                         save the API token read from stdin
 
   web "Web app" -> api -> db "Postgres" : SQL
@@ -35,7 +36,7 @@ pen lines (coordinates are relative to --at; default is free space right of the 
   #e03131 w3 f#ffd8a8 M10 10 C20 0 40 0 50 10 Z   stroke: SVG path data; colour, width, fill (f#rrggbb) optional
   text 40,200 "Hello" 24 #1971c2           text x,y, size, colour
   box 10,10 200,80 f#d3f9d8                rectangle x,y,width,height (fill optional)
-  use folder/name 40,60                    stamp another drawing at x,y (draw a figure once, reuse it)
+  use folder/name 40,60 r30                stamp another drawing at x,y, turned 30 degrees clockwise (r optional)
   arrow 10,10 120,60                       arrow from x,y to x,y
 `
 
@@ -151,7 +152,7 @@ func run(args []string, in io.Reader, out io.Writer) error {
 		switch a := args[i]; a {
 		case "--force":
 			force = true
-		case "--format", "-o", "--at", "--width", "--step", "--base", "--tween":
+		case "--format", "-o", "--at", "--width", "--step", "--base", "--tween", "--ease", "--fps":
 			if i+1 == len(args) {
 				return fmt.Errorf("%s needs a value", a)
 			}
@@ -243,8 +244,10 @@ func run(args []string, in io.Reader, out io.Writer) error {
 		for _, p := range rest[1:] {
 			query += "&path=" + url.QueryEscape(p)
 		}
-		if opt["--tween"] != "" {
-			query += "&tween=" + url.QueryEscape(opt["--tween"])
+		for _, k := range []string{"tween", "ease", "fps"} {
+			if opt["--"+k] != "" {
+				query += "&" + k + "=" + url.QueryEscape(opt["--"+k])
+			}
 		}
 		data, err := c.call("GET", query, nil)
 		if err != nil {

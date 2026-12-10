@@ -27,3 +27,27 @@ test("between moves x and y in a straight line and keeps the nearer scene's look
   expect(between(a, { elements: [b.elements[0]!] }, 0.5)).toBeUndefined() // different structure: cut
   expect(between(a, { elements: [b.elements[1]!, b.elements[0]!] }, 0.5)).toBeUndefined() // different order
 })
+
+test("between also morphs strokes with the same number of points, so a web stays on its anchor", () => {
+  // web from the hand to a fixed anchor at (100, 0): the hand moves from (0, 100) to (60, 100)
+  const web = (x: number) => ({ elements: [{ type: "freedraw", x, y: 100, width: 100 - x, height: 100, points: [[0, 0], [100 - x, -100]] }] })
+  const mid = between(web(0), web(60), 0.5)!.elements![0]!
+  expect([mid.x, (mid.points as number[][])[1]![0]! + (mid.x as number)]).toEqual([30, 100]) // end stays at the anchor
+  expect(mid.width).toBe(70)
+  const three = { elements: [{ type: "freedraw", x: 0, y: 0, points: [[0, 0], [1, 1], [2, 2]] }] }
+  expect(between(web(0), three, 0.25)!.elements![0]!.points).toHaveLength(2) // different point counts: only x, y move
+})
+
+test("between turns elements and, with the scenes around it, flows through a key without stopping", () => {
+  const at = (x: number, angle = 0) => ({ elements: [{ type: "rectangle", x, y: 0, angle }] })
+  expect(between(at(0), at(10, 1), 0.5)!.elements![0]!.angle).toBe(0.5)
+  // positions 0, 10, 20, 30 at equal times: the middle of the middle step is exactly 15, and it is a straight line
+  const mid = between(at(10), at(20), 0.5, { before: at(0), after: at(30) })!.elements![0]!
+  expect(mid.x).toBe(15)
+  // accelerating motion 0, 1, 4, 9: smooth is ahead of the linear midpoint (2.5) because it keeps the speed
+  const curved = between(at(1), at(4), 0.5, { before: at(0), after: at(9) })!.elements![0]!.x as number
+  expect(curved).toBeLessThan(2.5)
+  expect(curved).toBeGreaterThan(2)
+  // at the ends of the sequence there is no neighbour: it still works
+  expect(between(at(0), at(10), 0.5, { before: undefined, after: at(20) })!.elements![0]!.x).toBeGreaterThan(0)
+})

@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/png"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -54,10 +55,23 @@ func TestPenFill(t *testing.T) {
 	}
 }
 
+func TestPenTransparent(t *testing.T) {
+	shapes, err := ParsePen("transparent w1 M0 0 L9 9")
+	if err != nil || shapes[0].color != "transparent" {
+		t.Fatalf("%+v %v", shapes, err)
+	}
+}
+
 func TestPenUse(t *testing.T) {
 	shapes, err := ParsePen("use story/mona 180,440\nbox 0,0 5,5")
 	if err != nil || shapes[0].kind != "use" || shapes[0].text != "story/mona" || shapes[0].points[0] != [2]float64{180, 440} {
 		t.Fatalf("%+v %v", shapes, err)
+	}
+	if rot, err := ParsePen("use a 1,2 r90"); err != nil || math.Abs(rot[0].angle-math.Pi/2) > 1e-9 {
+		t.Fatalf("rotation: %+v %v", rot, err)
+	}
+	if _, err := ParsePen("use a 1,2 90"); err == nil {
+		t.Fatal("rotation needs the r prefix")
 	}
 	if _, err := ParsePen("use story/mona"); err == nil {
 		t.Fatal("use without a position must fail")
@@ -70,6 +84,16 @@ func TestPenUse(t *testing.T) {
 	var box, label map[string]any
 	json.Unmarshal(d.elements[0], &box)
 	json.Unmarshal(d.elements[1], &label)
+	// quarter turn about the centre of the stamped group: the box and its label swap places
+	d2 := emptyDoc()
+	d2.lib = d.lib
+	rotated, _ := ParsePen("use story/mona 0,0 r90")
+	d2.addShapes(rotated, [2]float64{})
+	var b2 map[string]any
+	json.Unmarshal(d2.elements[0], &b2)
+	if b2["angle"] != math.Pi/2 {
+		t.Fatalf("angle not stored: %v", b2)
+	}
 	if box["x"] != 180.0 || box["y"] != 440.0 || label["x"] != 190.0 || label["y"] != 460.0 || box["id"] == "" {
 		t.Fatalf("stamped at the wrong place: %v %v", box, label)
 	}

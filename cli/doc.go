@@ -143,7 +143,7 @@ func (d *doc) addShapes(shapes []shape, o [2]float64) {
 	for _, s := range shapes {
 		pts := shift(s.points, o)
 		if s.kind == "use" {
-			d.stamp(d.lib[s.text], pts[0])
+			d.stamp(d.lib[s.text], pts[0], s.angle)
 			continue
 		}
 		el := map[string]any{}
@@ -190,9 +190,12 @@ func (d *doc) addShapes(shapes []shape, o [2]float64) {
 	}
 }
 
-// stamp copies every element of src so that its top-left corner lands on at.
-func (d *doc) stamp(src *doc, at [2]float64) {
+// stamp copies every element of src so that its top-left corner lands on at, turned by angle (radians,
+// clockwise) about the centre of src. Each element is turned about the group centre and carries the angle itself.
+func (d *doc) stamp(src *doc, at [2]float64, angle float64) {
 	e := src.extent()
+	gx, gy := (e.minX+e.maxX)/2, (e.minY+e.maxY)/2
+	cos, sin := math.Cos(angle), math.Sin(angle)
 	for _, raw := range src.elements {
 		var el map[string]any
 		if json.Unmarshal(raw, &el) != nil || el["isDeleted"] == true {
@@ -200,7 +203,15 @@ func (d *doc) stamp(src *doc, at [2]float64) {
 		}
 		x, _ := el["x"].(float64)
 		y, _ := el["y"].(float64)
-		el["x"], el["y"] = x-e.minX+at[0], y-e.minY+at[1]
+		w, _ := el["width"].(float64)
+		h, _ := el["height"].(float64)
+		dx, dy := x+w/2-gx, y+h/2-gy
+		cx, cy := gx+dx*cos-dy*sin, gy+dx*sin+dy*cos
+		el["x"], el["y"] = cx-w/2-e.minX+at[0], cy-h/2-e.minY+at[1]
+		if angle != 0 {
+			old, _ := el["angle"].(float64)
+			el["angle"] = old + angle
+		}
 		d.push(el)
 	}
 }
