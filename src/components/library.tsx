@@ -31,7 +31,7 @@ function Thumbnail({ node }: { node: Node }) {
   const [missing, setMissing] = useState(false)
   if (missing)
     return (
-      <div className="grid size-full place-items-center">
+      <div className="absolute inset-0 grid place-items-center">
         <ShapesIcon className="size-8 text-muted-foreground/50" />
       </div>
     )
@@ -40,7 +40,7 @@ function Thumbnail({ node }: { node: Node }) {
       src={`/api/thumb?path=${encodeURIComponent(node.path)}&v=${node.updated}`}
       alt=""
       loading="lazy"
-      className="size-full object-contain"
+      className="absolute inset-0 size-full object-contain"
       onError={() => setMissing(true)}
     />
   )
@@ -173,9 +173,9 @@ export function Library({ tree, view, actions }: { tree: Node[]; view: View; act
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-4">
           {files.map((node, i) => (
             <li key={node.path} className={enter} style={delay(subfolders.length + i)} {...draggable(node.path)}>
-              <Card className="group/card relative gap-0 overflow-hidden p-0 transition-[box-shadow,translate,scale] duration-200 ease-out hover:-translate-y-1 hover:shadow-xl active:scale-[0.98] motion-reduce:hover:translate-y-0">
+              <Card className="group/card relative gap-0 overflow-hidden p-0 transition-[box-shadow,translate,scale] duration-200 ease-out hover:-translate-y-1 hover:shadow-modal active:scale-[0.98] motion-reduce:hover:translate-y-0">
                 <div className="grid aspect-[4/3] place-items-center overflow-hidden border-b bg-white p-2">
-                  <div className="size-full transition-transform duration-300 ease-out motion-safe:group-hover/card:scale-105">
+                  <div className="relative size-full transition-transform duration-300 ease-out motion-safe:group-hover/card:scale-105">
                     <Thumbnail key={node.updated} node={node} />
                   </div>
                 </div>
