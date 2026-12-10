@@ -101,3 +101,6 @@ Build with `components/ui/` parts (add via the shadcn CLI), then style only thro
 4. Screenshot at 390, 731, 800, 897, 1100, 1300.
 5. No overlap with Excalidraw's menu, panel, toolbar, zoom.
 6. `bun run check:design`.
+
+## Previewing locally
+`./scripts/serve-local.sh` (after `bun run build`) serves the build on `PORT` (default 3000); open `http://localhost:<PORT>/api/dev-login` once to sign in without the password. The route exists only when `DEV_LOGIN=1` (set by that script) and the host is localhost/127.0.0.1. Preview every UI change there before merging.
