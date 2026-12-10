@@ -86,18 +86,22 @@ func Scene(g Graph) []byte {
 		from, to := index[e.From], index[e.To]
 		a, b := boxes[from], boxes[to]
 		id := "e" + strconv.Itoa(i)
-		// Straight from right side to left side; otherwise loop underneath everything.
+		// Straight from right side to left side; otherwise go around underneath everything,
+		// down and up through the empty space between columns.
 		path := [][2]float64{{a.x + a.w, a.y + a.h/2}, {b.x, b.y + b.h/2}}
 		middle := [2]float64{(path[0][0] + path[1][0]) / 2, (path[0][1] + path[1][1]) / 2}
+		curve := &roundness{2}
 		if column[to] <= column[from] || crosses(path[0], path[1], boxes, from, to) {
+			low := bottom + 40*float64(detours+1)
+			aside := 20 + 8*float64(detours%5)
 			detours++
-			low := bottom + 40*float64(detours)
-			start, end := [2]float64{a.x + a.w/2, a.y + a.h}, [2]float64{b.x + b.w/2, b.y + b.h}
-			if from == to {
-				start[0], end[0] = a.x+a.w/4, a.x+3*a.w/4
-			}
-			path = [][2]float64{start, {start[0], low}, {end[0], low}, end}
-			middle = [2]float64{(start[0] + end[0]) / 2, low}
+			_, right := span(boxes, column, column[from])
+			left, _ := span(boxes, column, column[to])
+			out, in := right+aside, left-aside
+			start, end := a.y+a.h*3/4, b.y+b.h*3/4
+			path = [][2]float64{{a.x + a.w, start}, {out, start}, {out, low}, {in, low}, {in, end}, {b.x, end}}
+			middle = [2]float64{(out + in) / 2, low}
+			curve = nil
 		}
 		points := make([][2]float64, len(path))
 		var minX, maxX, minY, maxY float64
@@ -108,7 +112,7 @@ func Scene(g Graph) []byte {
 		}
 		arrow := element{
 			ID: id, Type: "arrow", X: path[0][0], Y: path[0][1], Width: maxX - minX, Height: maxY - minY,
-			Points: points, EndArrowhead: "arrow", Roundness: &roundness{2},
+			Points: points, EndArrowhead: "arrow", Roundness: curve,
 			StartBinding: &binding{ElementID: elements[shapes[from]].ID, Gap: 1},
 			EndBinding:   &binding{ElementID: elements[shapes[to]].ID, Gap: 1},
 		}
@@ -136,6 +140,17 @@ func Scene(g Graph) []byte {
 		panic(err)
 	}
 	return data
+}
+
+// span returns the left and right edge of a column.
+func span(boxes []box, column []int, c int) (left, right float64) {
+	left, right = math.Inf(1), math.Inf(-1)
+	for i, b := range boxes {
+		if column[i] == c {
+			left, right = min(left, b.x), max(right, b.x+b.w)
+		}
+	}
+	return left, right
 }
 
 // crosses reports whether the line from p to q runs through a box other than its two ends.

@@ -37,3 +37,23 @@ Settings, in `/opt/draw/.env` on the server:
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile widget. Without them sign-up stays closed. |
 
 To try it locally: `bun run build && ./scripts/serve-local.sh` (test password in `.env.example`).
+
+## Command line
+
+Draw box-and-arrow diagrams from a few lines of text, made for LLMs and scripts.
+
+```sh
+cd cli && go build -o ~/.local/bin/draw .
+draw login   # paste a token from the account menu → API token
+
+draw put work/auth <<'END'
+web "Web app" -> api : HTTPS
+api -> db "Postgres" : SQL
+END
+
+draw get             # list drawings
+draw get work/auth   # read one back as text, including hand edits
+```
+
+`put` does not replace an existing drawing unless you add `--force`. Close the drawing in the browser first:
+an open editor saves over it. `DRAW_URL` points the command at another server.

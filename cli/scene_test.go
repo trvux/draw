@@ -53,6 +53,28 @@ func TestBoxesDoNotOverlap(t *testing.T) {
 	}
 }
 
+func TestArrowsGoAroundBoxes(t *testing.T) {
+	var scene struct{ Elements []element }
+	src := sample + "a -> b -> c -> d\na -> x\nb -> y\nc -> z\nd -> a\nz -> a\ny -> y"
+	if err := json.Unmarshal(Scene(parsed(t, src)), &scene); err != nil {
+		t.Fatal(err)
+	}
+	var boxes []box
+	for _, e := range scene.Elements {
+		if e.Type == "rectangle" {
+			boxes = append(boxes, box{e.X, e.Y, e.Width, e.Height})
+		}
+	}
+	for _, e := range scene.Elements {
+		for i := 1; i < len(e.Points); i++ {
+			at := func(p [2]float64) [2]float64 { return [2]float64{e.X + p[0], e.Y + p[1]} }
+			if crosses(at(e.Points[i-1]), at(e.Points[i]), boxes, -1, -1) {
+				t.Errorf("arrow %s segment %d runs through a box", e.ID, i)
+			}
+		}
+	}
+}
+
 func TestReadHandDrawn(t *testing.T) {
 	g, err := Read([]byte(`{"elements":[
 		{"id":"x1","type":"ellipse"},
