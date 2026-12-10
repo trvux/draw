@@ -123,3 +123,10 @@ body .excalidraw {
     --ui-font: 'Geist Variable', sans-serif;
     font-family: var(--ui-font);
 }
+
+/* Hộp "Save to…" mặc định màu xanh lá (đặt inline nên cần !important): dùng màu chính. */
+body .excalidraw .Card {
+  --card-color: var(--color-primary) !important;
+  --card-color-darker: var(--color-primary-darker) !important;
+  --card-color-darkest: var(--color-primary-darkest) !important;
+}
