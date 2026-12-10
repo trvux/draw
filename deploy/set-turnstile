@@ -1,0 +1,13 @@
+#!/bin/sh
+# Đặt key Cloudflare Turnstile. Chạy: ssh -t phren-vps /opt/draw/set-turnstile
+cd /opt/draw || exit 1
+printf 'Site key: '; read -r site
+printf 'Secret key (không hiện khi dán): '; stty -echo; read -r secret; stty echo; echo
+for key in "$site" "$secret"; do
+  case "$key" in
+    '' | *[!A-Za-z0-9_-]*) echo "Key không hợp lệ, chạy lại."; exit 1 ;;
+  esac
+done
+umask 077
+{ grep -v '^TURNSTILE_' .env 2>/dev/null; printf 'TURNSTILE_SITE_KEY=%s\nTURNSTILE_SECRET_KEY=%s\n' "$site" "$secret"; } > .env.new && mv .env.new .env
+docker compose up -d app staging && echo "Xong."
