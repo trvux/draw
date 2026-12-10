@@ -44,15 +44,17 @@ pen lines (coordinates are relative to --at; default is free space right of the 
   any line also takes: o40 (opacity), h#rrggbb (hatched fill), r0 (roughness 0-2: clean to sketchy)
 
 anim script (one command per line, // comments; units: pixels, seconds, gravity in m/s2 with scale px per metre):
-  size 1280,720   fps 30   time 6   gravity 9.81   scale 100   background #0b1330
+  size 1280,720   fps 30   hz 240   time 6   gravity 9.81   scale 100   background #0b1330
+        (hz = physics steps per second: 60, 120, 240 or 480; fps must divide it. up to 300 bodies, 300 joints)
   layer sky = folder/sky [fit] [at x,y] [scale s] [parallax 0.5]    a drawing behind or in front, in this order
   body ball = folder/ball at 300,60 [circle] [density 1] [friction 0.5] [restitution 0.8] [vel 160,0] [rot 30]
-        [scale s] [lock] [damping d] [attach hand=93,12]            a rigid body: at = its centre
+        [scale s] [lock] [hold] [damping d] [attach hand=93,12]    a rigid body: at = its centre; hold keeps it fixed until "drop"
   pose ball dent = folder/ball2                                     another look for the same body
   point A = 225,250                                                 a fixed anchor
   ground 640 [friction f] [restitution r]      wall x,y,w,h [friction f] [restitution r]
-  rope web = ball.hand A [len 230] [color #fff] [width 3]           also: pin (hinge), spring [stiffness k] [damping d]
+  rope web = ball.hand A [len 230] [color #fff] [width 3]           also: pin (hinge) [motor rad/s] [force f], spring [stiffness k] [damping d]
   at 1.5 cut web   at 1.5 pose ball dent   at 1.5 kick ball 120,-300   at 2 rope web2 = ball.hand B
+  at 3 drop ball (releases a held body)   at 1 spin axle -4.7 (new motor speed: gears, conveyor rollers, arms)
   camera follow ball [lag 0.2] [zoom 1]    camera at x,y [zoom 1]
 `
 

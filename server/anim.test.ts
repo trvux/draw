@@ -45,3 +45,27 @@ test("errors name the line and what to change", () => {
   ]
   for (const [src, message] of cases) expect(() => parseAnim(src)).toThrow(message)
 })
+
+test("machines: hold/drop, motors, spin and hz parse; misuse is explained", () => {
+  const spec = parseAnim(`size 400,300
+hz 60
+fps 30
+time 3
+point A = 100,100
+body gear = a/g at 100,100 circle attach c=20,20
+body ball = a/b at 200,0 hold
+pin axle = gear.c A motor 2 force 500
+at 1 drop ball
+at 1.5 spin axle -3`)
+  expect(spec.hz).toBe(60)
+  const gear = spec.items.find((i) => i.kind === "body" && i.name === "gear")
+  const ball = spec.items.find((i) => i.kind === "body" && i.name === "ball")
+  expect(ball && ball.kind === "body" && ball.hold).toBe(true)
+  expect(gear && gear.kind === "body" && gear.hold).toBe(false)
+  expect(spec.timeline[0]!.op).toMatchObject({ op: "joint", joint: { kind: "pin", motor: 2, force: 500 } })
+  expect(spec.timeline.map((e) => e.op.op)).toEqual(["joint", "drop", "spin"])
+  expect(() => parseAnim("body a = x/y at 0,0\nat 1 drop a")).toThrow("not held")
+  expect(() => parseAnim("hz 50")).toThrow("hz must be one of")
+  expect(() => parseAnim("fps 24\nhz 60\ntime 1\nlayer a = x/y")).toThrow("multiple of fps")
+  expect(() => parseAnim("point A = 0,0\nbody a = x/y at 0,0 attach h=1,1\nrope r = a.h A motor 2")).toThrow("motor only works on pin")
+})

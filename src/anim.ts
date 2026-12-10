@@ -1,17 +1,18 @@
 // Trang không giao diện cho `/api/anim`: mô phỏng vật lý (Rapier, bước cố định), rồi ghép các lớp đã vẽ sẵn bằng canvas.
 // Mỗi bản vẽ chỉ được Excalidraw vẽ một lần; mỗi khung chỉ là vài lệnh drawImage nên rất rẻ.
 import { exportToCanvas } from "@excalidraw/excalidraw"
-import { STEPS_PER_SECOND, type Joint, type Op, type Spec, type Vec } from "./anim-spec"
+import type { Joint, Op, Spec, Vec } from "./anim-spec"
 
 type Box = { x?: number; y?: number; width?: number; height?: number; isDeleted?: boolean }
 type Scene = { elements: Box[]; files?: never }
-type Sprite = { canvas: HTMLCanvasElement; w: number; h: number; scale: number } // w, h: cỡ hộp bản vẽ (đơn vị bản vẽ)
+type Sprite = { canvas: ImageBitmap; w: number; h: number; scale: number; ss: number } // w, h: cỡ hộp bản vẽ (đơn vị bản vẽ)
 
 declare global {
   interface Window {
     animStart: (spec: Spec, drawings: Record<string, Scene>) => Promise<number>
-    animFrames: (from: number, count: number) => string[]
-    animVideo: () => Promise<string | null>
+    animFrames: (from: number, count: number) => Promise<string[]>
+    animVideo: () => Promise<number | null>
+    animVideoPart: (index: number) => string
     animTrace: () => { t: number; bodies: { x: number; y: number; angle: number }[] }[]
   }
 }
@@ -30,7 +31,7 @@ function boxOf(elements: Box[]): [number, number, number, number] {
   ]
 }
 
-async function sprite(scene: Scene, scale: number): Promise<Sprite> {
+async function sprite(scene: Scene, scale: number, ss: number): Promise<Sprite> {
   const elements = scene.elements.filter((e) => !e.isDeleted) as never[]
   const [x0, y0, x1, y1] = boxOf(scene.elements)
   const s = Math.max(0.05, Math.min(8, scale))
@@ -40,7 +41,8 @@ async function sprite(scene: Scene, scale: number): Promise<Sprite> {
     files: scene.files ?? {},
     exportPadding: PAD,
   })
-  return { canvas, w: x1 - x0, h: y1 - y0, scale: s }
+  // ImageBitmap bất biến: vẽ lại hàng trăm lần mỗi khung không phải sao chép bản vẽ nguồn.
+  return { canvas: await createImageBitmap(canvas), w: x1 - x0, h: y1 - y0, scale: s, ss }
 }
 
 type Frame = {
@@ -58,10 +60,12 @@ window.animStart = async (spec, drawings) => {
   const RAPIER = (await import("@dimforge/rapier2d-compat")).default
   await RAPIER.init()
   const pxm = spec.pxm
-  const dt = 1 / STEPS_PER_SECOND
-  const per = STEPS_PER_SECOND / spec.fps
+  const dt = 1 / spec.hz
+  const per = spec.hz / spec.fps
   const total = Math.round(spec.time * spec.fps)
 
+  // Phóng to máy quay thì vẽ sprite to hơn tương ứng (tối đa gấp đôi) để không bị mờ.
+  const ss = Math.min(2, Math.max(1, ...spec.timeline.flatMap((e) => (e.op.op === "camera" && e.op.zoom ? [e.op.zoom] : []))))
   // ---- sprites: mỗi (bản vẽ, tỉ lệ) vẽ một lần ----
   const cache = new Map<string, Sprite>()
   const get = async (path: string, scale: number) => {
@@ -70,7 +74,10 @@ window.animStart = async (spec, drawings) => {
     if (!s) {
       const scene = drawings[path]
       if (!scene) throw new Error(`drawing ${path} was not sent`)
-      s = await sprite(scene, scale)
+      // Sprite nhỏ vẽ gấp ss lần cho nét khi phóng; nền khổng lồ thì giữ vừa bộ nhớ (≤ ~8 triệu điểm ảnh).
+      const [x0, y0, x1, y1] = boxOf(scene.elements)
+      const own = Math.max(1, Math.min(ss, Math.sqrt(8e6 / Math.max(1, (x1 - x0) * (y1 - y0) * scale * scale))))
+      s = await sprite(scene, scale * own, own)
       cache.set(key, s)
     }
     return s
@@ -101,9 +108,9 @@ window.animStart = async (spec, drawings) => {
   spec.items.forEach((it, i) => {
     if (it.kind !== "body") return
     const sp = layerSprites[i]!
-    const w = sp.w * sp.scale
-    const h = sp.h * sp.scale
-    let desc = RAPIER.RigidBodyDesc.dynamic()
+    const w = sp.w * (sp.scale / sp.ss)
+    const h = sp.h * (sp.scale / sp.ss)
+    let desc = (it.hold ? RAPIER.RigidBodyDesc.fixed() : RAPIER.RigidBodyDesc.dynamic())
       .setTranslation(it.at[0] / pxm, it.at[1] / pxm)
       .setRotation(it.rot)
       .setLinvel(it.vel[0] / pxm, it.vel[1] / pxm)
@@ -148,7 +155,9 @@ window.animStart = async (spec, drawings) => {
       j.kind === "rope" ? RAPIER.JointData.rope(length, a.v, b.v)
       : j.kind === "pin" ? RAPIER.JointData.revolute(a.v, b.v)
       : RAPIER.JointData.spring(length, j.stiffness, j.damping, a.v, b.v)
-    live.set(j.name, { joint: j, handle: world.createImpulseJoint(data, a.body, b.body, true), a, b })
+    const handle = world.createImpulseJoint(data, a.body, b.body, true)
+    if (j.motor !== undefined) (handle as import("@dimforge/rapier2d-compat").RevoluteImpulseJoint).configureMotorVelocity(j.motor, j.force)
+    live.set(j.name, { joint: j, handle, a, b })
   }
 
   // ---- sự kiện theo thời gian ----
@@ -162,6 +171,10 @@ window.animStart = async (spec, drawings) => {
         const l = live.get(op.name)
         if (l) world.removeImpulseJoint(l.handle, true)
         live.delete(op.name)
+      } else if (op.op === "drop") bodies.get(op.body)!.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true)
+      else if (op.op === "spin") {
+        const l = live.get(op.joint)
+        if (l) (l.handle as import("@dimforge/rapier2d-compat").RevoluteImpulseJoint).configureMotorVelocity(op.v, l.joint.force)
       } else if (op.op === "pose") bodies.get(op.body)!.pose = op.pose
       else if (op.op === "kick") {
         const b = bodies.get(op.body)!.body
@@ -174,18 +187,16 @@ window.animStart = async (spec, drawings) => {
   // ---- mô phỏng cả đoạn, ghi trạng thái mỗi khung ----
   frames = []
   const cam = { x: spec.w / 2, y: spec.h / 2 }
+  let zoom = spec.timeline.find((e) => e.t <= 0 && e.op.op === "camera" && e.op.zoom)?.op.op === "camera" ? ((spec.timeline.find((e) => e.t <= 0 && e.op.op === "camera" && (e.op as { zoom?: number }).zoom)!.op as { zoom: number }).zoom) : 1
   let first = true
   for (let f = 0; f < total; f++) {
     pump(f / spec.fps)
     const followed = camera.follow ? bodies.get(camera.follow)?.body.translation() : undefined
-    if (camera.at) {
-      cam.x = camera.at[0]; cam.y = camera.at[1]
-    } else if (followed) {
-      const target = { x: followed.x * pxm, y: followed.y * pxm }
-      const k = first || !camera.lag ? 1 : 1 - Math.exp(-1 / spec.fps / Math.max(0.01, camera.lag))
-      if (first) Object.assign(cam, target)
-      else { cam.x += (target.x - cam.x) * k; cam.y += (target.y - cam.y) * k }
-    }
+    // Máy quay đi tới đích (một điểm hoặc một vật) rồi dừng; lag càng lớn thì càng êm và chậm.
+    const target = camera.at ? { x: camera.at[0], y: camera.at[1] } : followed ? { x: followed.x * pxm, y: followed.y * pxm } : undefined
+    const k = first || !camera.lag ? 1 : 1 - Math.exp(-1 / spec.fps / Math.max(0.01, camera.lag))
+    if (target) { cam.x += (target.x - cam.x) * k; cam.y += (target.y - cam.y) * k }
+    zoom += ((camera.zoom ?? 1) - zoom) * k
     first = false
     frames.push({
       bodies: spec.items.flatMap((it) => {
@@ -195,7 +206,7 @@ window.animStart = async (spec, drawings) => {
       lines: [...live.values()]
         .filter((l) => l.joint.kind !== "pin")
         .map((l) => ({ a: worldOf(l.a.body, l.a.v), b: worldOf(l.b.body, l.b.v), color: l.joint.color, width: l.joint.width })),
-      camera: { x: cam.x, y: cam.y, zoom: camera.zoom ?? 1 },
+      camera: { x: cam.x, y: cam.y, zoom },
     })
     for (let s = 0; s < per; s++) {
       pump(f / spec.fps + s * dt)
@@ -217,6 +228,7 @@ function paint(k: number) {
   if (!current || !canvas) throw new Error("animStart first")
   const { spec, layerSprites, bodySprites } = current
   const ctx = canvas.getContext("2d")!
+  ctx.imageSmoothingQuality = "low"
   {
     const fr = frames[k]!
     const { x: cx, y: cy, zoom: z } = fr.camera
@@ -231,8 +243,15 @@ function paint(k: number) {
       if (it.kind === "layer") {
         const sp = layerSprites[i]!
         const [sx, sy] = screen(it.fit ? [0, 0] : it.at, it.parallax)
-        const pad = PAD * sp.scale
-        ctx.drawImage(sp.canvas, sx - pad * z, sy - pad * z, sp.canvas.width * z, sp.canvas.height * z)
+        const pad = PAD * (sp.scale / sp.ss)
+        // Chỉ vẽ phần nằm trong khung hình: nền khổng lồ co giãn nguyên tấm vừa chậm vừa ngốn bộ nhớ.
+        const dx = sx - pad * z, dy = sy - pad * z
+        const dw = (sp.canvas.width / sp.ss) * z, dh = (sp.canvas.height / sp.ss) * z
+        const x0 = Math.max(0, dx), y0 = Math.max(0, dy), x1 = Math.min(spec.w, dx + dw), y1 = Math.min(spec.h, dy + dh)
+        if (x1 > x0 && y1 > y0) {
+          const kx = sp.canvas.width / dw, ky = sp.canvas.height / dh
+          ctx.drawImage(sp.canvas, (x0 - dx) * kx, (y0 - dy) * ky, (x1 - x0) * kx, (y1 - y0) * ky, x0, y0, x1 - x0, y1 - y0)
+        }
       } else {
         const b = fr.bodies[bi++]!
         const sp = bodySprites[i]!.get(b.pose) ?? layerSprites[i]!
@@ -240,7 +259,7 @@ function paint(k: number) {
         ctx.setTransform(z, 0, 0, z, 0, 0)
         ctx.translate(sx / z, sy / z)
         ctx.rotate(b.angle)
-        ctx.drawImage(sp.canvas, -sp.canvas.width / 2, -sp.canvas.height / 2)
+        ctx.drawImage(sp.canvas, -sp.canvas.width / sp.ss / 2, -sp.canvas.height / sp.ss / 2, sp.canvas.width / sp.ss, sp.canvas.height / sp.ss)
         ctx.setTransform(1, 0, 0, 1, 0, 0)
       }
     })
@@ -264,7 +283,7 @@ window.animVideo = async () => {
   if (!current || !canvas) throw new Error("animStart first")
   const { w, h, fps } = current.spec
   if (typeof VideoEncoder === "undefined") return null
-  const config = { codec: "vp8", width: w, height: h, bitrate: Math.min(40e6, w * h * fps * 0.6), framerate: fps }
+  const config = { codec: "vp8", width: w, height: h, bitrate: Math.min(16e6, w * h * fps * 0.1), framerate: fps }
   if (!(await VideoEncoder.isConfigSupported(config).then((r) => r.supported, () => false))) return null
   const chunks: { pts: number; data: Uint8Array }[] = []
   let failure: Error | undefined
@@ -279,11 +298,12 @@ window.animVideo = async () => {
   encoder.configure(config)
   for (let k = 0; k < frames.length; k++) {
     if (failure) throw failure
+    await new Promise((r) => setTimeout(r)) // nhường trình duyệt dọn bộ nhớ giữa các khung
     paint(k)
     const frame = new VideoFrame(canvas, { timestamp: Math.round((k * 1e6) / fps) })
     encoder.encode(frame, { keyFrame: k % 60 === 0 })
     frame.close()
-    while (encoder.encodeQueueSize > 8) await new Promise((r) => encoder.addEventListener("dequeue", r, { once: true }))
+    while (encoder.encodeQueueSize > 1) await new Promise((r) => encoder.addEventListener("dequeue", r, { once: true }))
   }
   await encoder.flush()
   if (failure) throw failure
@@ -302,17 +322,26 @@ window.animVideo = async () => {
     new Uint8Array(file.buffer).set(c.data, at + 12)
     at += 12 + c.data.length
   }
+  ivf = new Uint8Array(file.buffer)
+  return ivf.length
+}
+
+// Gửi file IVF ra từng mảnh 3 MB (base64) để không dồn cả trăm MB qua một lần trả về.
+let ivf = new Uint8Array(0)
+const PART = 3 * 1024 * 1024
+window.animVideoPart = (index) => {
   let binary = ""
-  const bytes = new Uint8Array(file.buffer)
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  const part = ivf.subarray(index * PART, (index + 1) * PART)
+  for (let i = 0; i < part.length; i += 0x8000) binary += String.fromCharCode(...part.subarray(i, i + 0x8000))
   return btoa(binary)
 }
 
-window.animFrames = (from, count) => {
+window.animFrames = async (from, count) => {
   const out: string[] = []
   for (let k = from; k < Math.min(from + count, frames.length); k++) {
     paint(k)
     out.push(canvas!.toDataURL("image/jpeg", 0.92).split(",")[1]!)
+    await new Promise((r) => setTimeout(r)) // nhường trình duyệt dọn bộ nhớ; vẽ liền tay nhiều khung 1080p làm trang chết
   }
   return out
 }

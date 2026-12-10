@@ -2,7 +2,8 @@
 import { STEPS_PER_SECOND, type Item, type Joint, type Op, type Spec, type Static, type Vec } from "../src/anim-spec"
 
 export const MAX_ANIM_FRAMES = 1800
-const FPS = [12, 15, 20, 24, 30, 40, 48, 60] // phải chia hết 240 bước mô phỏng mỗi giây
+const FPS = [12, 15, 20, 24, 30, 40, 48, 60] // phải chia hết số bước mô phỏng mỗi giây (hz)
+const HZ = [60, 120, 240, 480]
 const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
 const NAME = /^[A-Za-z][A-Za-z0-9_-]*$/
 
@@ -29,7 +30,7 @@ const colour = (tok: string | undefined) => (tok && HEX.test(tok) ? tok : bad(`c
 
 export function parseAnim(source: string): Spec {
   const spec: Spec = {
-    w: 1280, h: 720, fps: 30, time: 5, gravity: 9.81, pxm: 100, background: "#ffffff",
+    w: 1280, h: 720, fps: 30, hz: STEPS_PER_SECOND, time: 5, gravity: 9.81, pxm: 100, background: "#ffffff",
     points: {}, items: [], statics: [], timeline: [],
   }
   const bodies = new Map<string, Extract<Item, { kind: "body" }>>()
@@ -57,7 +58,7 @@ export function parseAnim(source: string): Spec {
     const a = ref(t[2], kind)
     const to = t[3]
     const b = to !== undefined && to.includes(".") ? ref(to, kind) : spec.points[to ?? ""] ? { point: to! } : bad(`${kind}: ${JSON.stringify(to ?? "nothing")} is neither a point nor body.attach`)
-    const j: Joint = { kind, name: n, a, b, color: "#e8e8e8", width: 3, stiffness: 50, damping: 2 }
+    const j: Joint = { kind, name: n, a, b, color: "#e8e8e8", width: 3, stiffness: 50, damping: 2, force: 1000 }
     for (let i = 4; i < t.length; i += 2) {
       switch (t[i]) {
         case "len": j.len = num(t[i + 1], "len"); break
@@ -65,10 +66,12 @@ export function parseAnim(source: string): Spec {
         case "width": j.width = num(t[i + 1], "width"); break
         case "stiffness": j.stiffness = num(t[i + 1], "stiffness"); break
         case "damping": j.damping = num(t[i + 1], "damping"); break
+        case "motor": if (kind !== "pin") bad("motor only works on pin"); j.motor = num(t[i + 1], "motor"); break
+        case "force": j.force = num(t[i + 1], "force"); break
         default: bad(`${kind}: unknown option ${JSON.stringify(t[i])}`)
       }
     }
-    if (++jointCount > 100) bad("at most 100 joints")
+    if (++jointCount > 300) bad("at most 300 joints")
     joints.add(n)
     return { op: "joint", joint: j }
   }
@@ -81,6 +84,17 @@ export function parseAnim(source: string): Spec {
         const n = name(t[1], "cut")
         if (!joints.has(n)) bad(`cut: no joint called ${n}`)
         return { op: "cut", name: n }
+      }
+      case "drop": {
+        const b = bodies.get(t[1] ?? "")
+        if (!b) bad(`drop: no body called ${t[1] ?? ""}`)
+        if (!b!.hold) bad(`drop: body ${t[1]} is not held (add: hold)`)
+        return { op: "drop", body: t[1]! }
+      }
+      case "spin": {
+        const n = name(t[1], "spin")
+        if (!joints.has(n)) bad(`spin: no joint called ${n}`)
+        return { op: "spin", joint: n, v: num(t[2], "spin") }
       }
       case "pose": {
         const b = bodies.get(t[1] ?? "")
@@ -124,6 +138,10 @@ export function parseAnim(source: string): Spec {
           spec.w = Math.round(w); spec.h = Math.round(h)
           break
         }
+        case "hz":
+          spec.hz = num(t[1], "hz")
+          if (!HZ.includes(spec.hz)) bad(`hz must be one of ${HZ.join(", ")}`)
+          break
         case "fps":
           spec.fps = num(t[1], "fps")
           if (!FPS.includes(spec.fps)) bad(`fps must be one of ${FPS.join(", ")} (it must divide ${STEPS_PER_SECOND})`)
@@ -167,13 +185,14 @@ export function parseAnim(source: string): Spec {
           claim(n2)
           const it: Extract<Item, { kind: "body" }> = {
             kind: "body", name: n2, path: t[3]!, at: [0, 0], rot: 0, circle: false, density: 1, friction: 0.5, restitution: 0.2,
-            vel: [0, 0], scale: 1, lock: false, damping: 0, attach: {}, poses: {},
+            vel: [0, 0], scale: 1, lock: false, hold: false, damping: 0, attach: {}, poses: {},
           }
           let placed = false
           for (let i = 4; i < t.length; ) {
             const k = t[i]
             if (k === "circle") { it.circle = true; i += 1; continue }
             if (k === "lock") { it.lock = true; i += 1; continue }
+            if (k === "hold") { it.hold = true; i += 1; continue }
             const v = t[i + 1]
             if (k === "at") { it.at = vec(v, "at"); placed = true }
             else if (k === "rot") it.rot = (num(v, "rot") * Math.PI) / 180
@@ -192,7 +211,7 @@ export function parseAnim(source: string): Spec {
           }
           if (!placed) bad("body needs at x,y")
           if (!(it.density > 0)) bad("density must be above 0")
-          if (bodies.size >= 50) bad("at most 50 bodies")
+          if (bodies.size >= 300) bad("at most 300 bodies")
           bodies.set(n2, it)
           spec.items.push(it)
           break
@@ -243,6 +262,7 @@ export function parseAnim(source: string): Spec {
   })
 
   if (spec.items.length === 0) throw new Error("nothing to animate: add a layer or body")
+  if (spec.hz % spec.fps !== 0) throw new Error(`hz ${spec.hz} must be a multiple of fps ${spec.fps}`)
   if (Math.round(spec.time * spec.fps) > MAX_ANIM_FRAMES) throw new Error(`at most ${MAX_ANIM_FRAMES} frames (time x fps)`)
   spec.timeline.sort((a, b) => a.t - b.t)
   return spec
