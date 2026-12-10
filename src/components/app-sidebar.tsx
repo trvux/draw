@@ -49,24 +49,27 @@ function Folder({ node, active, actions }: { node: Node; active: string; actions
     <li>
       <Collapsible open={open} onOpenChange={setOpen}>
         <div
-          className="group/menu-item relative flex items-center"
+          className="group/menu-item relative"
           {...draggable(node.path)}
           {...dropInto(node.path, actions)}
         >
-          <CollapsibleTrigger
-            className={`grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-sidebar-accent ${children.length ? "" : "invisible"}`}
-            aria-label={`Expand ${node.name}`}
-          >
-            <ChevronRightIcon className={`size-3.5 transition-transform ${open ? "rotate-90" : ""}`} />
-          </CollapsibleTrigger>
           <SidebarMenuButton
             className="pr-8"
             isActive={active === node.path}
             onClick={() => actions.go({ type: "folder", path: node.path })}
           >
-            <FolderIcon />
+            <FolderIcon className={children.length ? "group-hover/menu-item:invisible max-md:invisible" : ""} />
             <span>{node.name}</span>
           </SidebarMenuButton>
+          {/* Mũi tên nằm đè lên icon folder, để hàng nào cũng thẳng với Home và Trash. */}
+          {children.length > 0 && (
+            <CollapsibleTrigger
+              className="absolute top-1.5 left-1.5 grid size-6 place-items-center rounded-md text-muted-foreground opacity-0 group-hover/menu-item:opacity-100 hover:bg-sidebar-accent focus-visible:bg-sidebar focus-visible:opacity-100 max-md:opacity-100"
+              aria-label={`Expand ${node.name}`}
+            >
+              <ChevronRightIcon className={`size-3.5 transition-transform ${open ? "rotate-90" : ""}`} />
+            </CollapsibleTrigger>
+          )}
           <ItemMenu node={node} actions={actions}>
             <SidebarMenuAction showOnHover aria-label={`Options for ${node.name}`}>
               <MoreHorizontalIcon />
@@ -74,7 +77,7 @@ function Folder({ node, active, actions }: { node: Node; active: string; actions
           </ItemMenu>
         </div>
         <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-          <SidebarMenuSub className="mr-0 ml-3 pr-0 pl-1">
+          <SidebarMenuSub className="mr-0 ml-4 gap-0.5 pr-0 pl-2">
             {children.map((child) => (
               <Folder key={child.path} node={child} active={active} actions={actions} />
             ))}
@@ -140,7 +143,7 @@ export function AppSidebar({
       </SidebarHeader>
       <SidebarContent {...dropInto("", actions)}>
         <SidebarGroup className="px-3">
-          <SidebarGroupLabel>Projects</SidebarGroupLabel>
+          <SidebarGroupLabel className="px-2.5">Projects</SidebarGroupLabel>
           <SidebarGroupAction
             className="right-4"
             aria-label="New project"
@@ -149,13 +152,13 @@ export function AppSidebar({
             <FolderPlusIcon />
           </SidebarGroupAction>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="gap-0.5">
               {folders(tree).map((node) => (
                 <Folder key={node.path} node={node} active={active} actions={rowActions} />
               ))}
             </SidebarMenu>
             {folders(tree).length === 0 && (
-              <p className="px-2 py-1 text-sm text-muted-foreground">No projects yet.</p>
+              <p className="px-2.5 py-1 text-sm text-muted-foreground">No projects yet.</p>
             )}
           </SidebarGroupContent>
         </SidebarGroup>
