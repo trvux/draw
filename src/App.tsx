@@ -180,7 +180,7 @@ export function App() {
     <TooltipProvider>
       <SidebarProvider defaultOpen={!document.cookie.includes("sidebar_state=false")}>
         {view.type === "drawing" ? (
-          <main className="relative h-svh w-full min-w-0">
+          <main className="relative h-dvh w-full min-w-0">
             <div key={view.path} className="absolute inset-0 animate-in fade-in duration-300">
               <Suspense fallback={null}>
                 <Editor key={view.path} path={view.path} dark={dark} onBack={onBack} onRename={onRename} />
@@ -198,7 +198,7 @@ export function App() {
               onSearch={() => setSearchOpen(true)}
               searching={searchOpen}
             />
-            <SidebarInset className="h-svh min-w-0 overflow-hidden">
+            <SidebarInset className="h-dvh min-w-0 overflow-hidden">
               <Library key={toHash(view)} tree={tree} view={view} actions={actions} />
             </SidebarInset>
           </>

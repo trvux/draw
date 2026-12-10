@@ -142,6 +142,17 @@ function Editor({
     )
   }, [path])
 
+  // Bản vẽ rộng hơn màn hình (điện thoại) thì thu nhỏ cho vừa, không chỉ căn giữa.
+  useEffect(() => {
+    if (!data) return
+    const id = requestAnimationFrame(() => {
+      const api = excalidraw.current
+      const elements = api?.getSceneElements() ?? []
+      if (elements.length) api?.scrollToContent(elements, { fitToViewport: true, viewportZoomFactor: 0.9 })
+    })
+    return () => cancelAnimationFrame(id)
+  }, [data])
+
   useEffect(() => {
     saveState.set("saved")
     saver.flush = flush

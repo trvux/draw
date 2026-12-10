@@ -50,7 +50,7 @@ export function SearchDialog({
       onOpenChange={onOpenChange}
       title="Search drawings"
       description=""
-      className="top-24 data-open:animate-none data-closed:animate-none"
+      className="top-24 max-md:top-4 data-open:animate-none data-closed:animate-none"
     >
       <Command filter={(value, search) => defaultFilter(fold(value), fold(search))}>
         <CommandInput placeholder="Drawing or folder name…" />
