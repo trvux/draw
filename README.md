@@ -82,6 +82,7 @@ circle 100,120 50 f#ffd8a8
 circle 100,120 50 h#f08c00 o40 r0
 text 70,200 "meow" 28 #e03131
 END
+draw get pets/cat --pen   # read it back as pen lines to edit and resend (coordinates start at 0,0; images are skipped, turned elements come back unturned)
 draw pen b --base a   # a new drawing that starts as a copy of a (shared background)
 ```
 
