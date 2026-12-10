@@ -92,6 +92,38 @@ func TestDown(t *testing.T) {
 	}
 }
 
+func TestAnim(t *testing.T) {
+	var asked, body string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		data, _ := io.ReadAll(r.Body)
+		asked, body = r.Method+" "+r.URL.RequestURI(), string(data)
+		io.WriteString(w, "MP4")
+	}))
+	defer server.Close()
+	t.Setenv("DRAW_URL", server.URL)
+	t.Setenv("DRAW_TOKEN", "x")
+	t.Chdir(t.TempDir())
+
+	script := "time 2\nlayer a = x/y\n"
+	var out strings.Builder
+	if err := run([]string{"anim", "-o", "a.mp4"}, strings.NewReader(script), &out); err != nil {
+		t.Fatal(err)
+	}
+	if asked != "POST /api/anim" || body != script {
+		t.Fatalf("asked %q body %q", asked, body)
+	}
+	if got, err := os.ReadFile("a.mp4"); err != nil || string(got) != "MP4" {
+		t.Fatalf("file %q %v", got, err)
+	}
+	out.Reset()
+	if err := run([]string{"anim", "--check"}, strings.NewReader(script), &out); err != nil || asked != "POST /api/anim?check=1" || out.String() != "MP4" {
+		t.Fatalf("check: %q %q %v", asked, out.String(), err)
+	}
+	if err := run([]string{"anim"}, strings.NewReader("  \n"), &out); err == nil {
+		t.Fatal("an empty script must fail before any request")
+	}
+}
+
 func TestVideo(t *testing.T) {
 	var asked string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

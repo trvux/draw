@@ -1,5 +1,6 @@
 import { afterAll, expect, test } from "bun:test"
 import { join } from "node:path"
+import { parseAnim } from "./anim"
 import { createRenderer } from "./render"
 
 const dist = join(import.meta.dir, "../dist")
@@ -35,4 +36,28 @@ real("renders PNG and SVG from one warm page", async () => {
   expect([...new Uint8Array(await png.arrayBuffer()).slice(1, 4)]).toEqual([0x50, 0x4e, 0x47])
   expect(await render.image(scene, "svg")).toContain("<svg")
   expect(await render.image(scene, "png")).toBeInstanceOf(Blob)
+}, 60_000)
+
+real("simulates real physics and composites layers into JPEG frames", async () => {
+  const render = createRenderer(`http://127.0.0.1:${site.port}/render.html`, chrome)
+  const box = (x: number, y: number, w: number, h: number) => ({ ...scene.elements[0]!, x, y, width: w, height: h })
+  const spec = parseAnim("size 400,300\nfps 30\ntime 1\nground 280\nlayer sky = a/sky\nbody ball = a/ball at 200,20 circle restitution 0.6")
+  const drawings = { "a/sky": { elements: [box(0, 0, 400, 300)] }, "a/ball": { elements: [box(0, 0, 40, 40)] } }
+  const out = await render.anim(spec, drawings)
+  if (Array.isArray(out)) {
+    expect(out).toHaveLength(30) // no WebCodecs: one JPEG per frame
+    expect([...new Uint8Array(await out[0]!.arrayBuffer()).slice(0, 2)]).toEqual([0xff, 0xd8])
+  } else {
+    const ivf = new Uint8Array(await out.arrayBuffer())
+    expect(Buffer.from(ivf.slice(0, 4)).toString()).toBe("DKIF") // WebCodecs: one IVF file
+    expect(new DataView(ivf.buffer).getUint32(24, true)).toBe(30) // 30 frames
+  }
+  const trace = await render.trace(spec, drawings)
+  const y = trace.map((r) => r.bodies[0]!.y)
+  expect(y[0]).toBeCloseTo(20, 0)
+  expect(y[15]!).toBeGreaterThan(y[5]!) // falls
+  // free fall for 0.5 s at 9.81 m/s2 and 100 px/m is 0.5 * 981 * 0.25 = 122 px (rope-free, ground not reached yet)
+  expect(y[15]! - y[0]!).toBeGreaterThan(110)
+  expect(y[15]! - y[0]!).toBeLessThan(135)
+  expect(Math.max(...y)).toBeLessThan(281) // never goes through the ground
 }, 60_000)

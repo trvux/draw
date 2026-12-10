@@ -1,5 +1,6 @@
 // Trang không giao diện cho `/api/render` và `/api/video`: server mở nó trong Chromium rồi gọi các hàm window.render*.
 import { exportToBlob, exportToSvg } from "@excalidraw/excalidraw"
+import "./anim"
 
 type Binding = { elementId: string } | null
 type El = {

@@ -27,6 +27,8 @@ draw video <folder/name>... [-o file] [--step seconds] [--tween N] [--ease smoot
                                    mp4: one drawing revealed step by step, or several as scenes (0.8 s each);
                                    --tween N adds N moving frames between scenes of the same structure;
                                    --ease smooth curves the motion through the scenes (no stop at each), --fps 5-30
+draw anim [-o file] [--check]      physics animation from a script on stdin: layers, bodies (mass, friction,
+                                   bounce), ropes, camera; --check only prints where things end up (see below)
 draw login                         save the API token read from stdin
 
   web "Web app" -> api -> db "Postgres" : SQL
@@ -38,6 +40,20 @@ pen lines (coordinates are relative to --at; default is free space right of the 
   box 10,10 200,80 f#d3f9d8                rectangle x,y,width,height (fill optional)
   use folder/name 40,60 r30                stamp another drawing at x,y, turned 30 degrees clockwise (r optional)
   arrow 10,10 120,60                       arrow from x,y to x,y
+  ellipse 60,40 30,20 h#a5d8ff             ellipse centre x,y radii rx,ry; circle 60,40 25 too
+  any line also takes: o40 (opacity), h#rrggbb (hatched fill), r0 (roughness 0-2: clean to sketchy)
+
+anim script (one command per line, // comments; units: pixels, seconds, gravity in m/s2 with scale px per metre):
+  size 1280,720   fps 30   time 6   gravity 9.81   scale 100   background #0b1330
+  layer sky = folder/sky [fit] [at x,y] [scale s] [parallax 0.5]    a drawing behind or in front, in this order
+  body ball = folder/ball at 300,60 [circle] [density 1] [friction 0.5] [restitution 0.8] [vel 160,0] [rot 30]
+        [scale s] [lock] [damping d] [attach hand=93,12]            a rigid body: at = its centre
+  pose ball dent = folder/ball2                                     another look for the same body
+  point A = 225,250                                                 a fixed anchor
+  ground 640 [friction f] [restitution r]      wall x,y,w,h [friction f] [restitution r]
+  rope web = ball.hand A [len 230] [color #fff] [width 3]           also: pin (hinge), spring [stiffness k] [damping d]
+  at 1.5 cut web   at 1.5 pose ball dent   at 1.5 kick ball 120,-300   at 2 rope web2 = ball.hand B
+  camera follow ball [lag 0.2] [zoom 1]    camera at x,y [zoom 1]
 `
 
 func main() {
@@ -152,6 +168,8 @@ func run(args []string, in io.Reader, out io.Writer) error {
 		switch a := args[i]; a {
 		case "--force":
 			force = true
+		case "--check":
+			opt[a] = "1"
 		case "--format", "-o", "--at", "--width", "--step", "--base", "--tween", "--ease", "--fps":
 			if i+1 == len(args) {
 				return fmt.Errorf("%s needs a value", a)
@@ -254,6 +272,33 @@ func run(args []string, in io.Reader, out io.Writer) error {
 			return err
 		}
 		return saveTo(out, data, opt["-o"], filepath.Base(path)+".mp4")
+
+	case command == "anim" && len(rest) == 1:
+		script, err := io.ReadAll(in)
+		if err != nil {
+			return err
+		}
+		if strings.TrimSpace(string(script)) == "" {
+			return errors.New("nothing to animate: send the anim script on stdin")
+		}
+		c, err := newClient()
+		if err != nil {
+			return err
+		}
+		web.Timeout = 5 * time.Minute // simulating and encoding take seconds
+		if _, check := opt["--check"]; check {
+			data, err := c.call("POST", "/api/anim?check=1", script)
+			if err != nil {
+				return err
+			}
+			_, err = out.Write(data)
+			return err
+		}
+		data, err := c.call("POST", "/api/anim", script)
+		if err != nil {
+			return err
+		}
+		return saveTo(out, data, opt["-o"], "anim.mp4")
 
 	case command == "get" && len(rest) <= 2:
 		c, err := newClient()

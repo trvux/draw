@@ -54,6 +54,8 @@ END
 draw get             # list drawings
 draw get work/auth   # read one back as text, including hand edits
 draw down work/auth  # save work/auth as auth.png (--format svg|excalidraw, -o file, -o - for stdout)
+draw anim < story.anim      # physics animation: layers, rigid bodies (mass, friction, bounce), ropes, camera -> mp4
+draw anim --check < story.anim   # only simulate: prints where each body is every 0.5 s, to tune timing before rendering
 draw video a b c            # several drawings become scenes, one per drawing
 draw video a b c --tween 14  # + 14 moving frames between scenes of the same structure (smooth motion)
 # tween also morphs strokes with the same number of points (a web pivots on its anchor, limbs change pose)

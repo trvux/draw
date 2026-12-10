@@ -16,16 +16,24 @@ import (
 //	use folder/name 40,60 [r30]             stamp another drawing here (top-left on x,y, optionally turned r degrees clockwise about its centre)
 //	box 10,10 200,80 #2f9e44 f#d3f9d8       a rectangle at x,y with width,height (fill optional)
 //	arrow 10,10 120,60 #e03131              an arrow from x,y to x,y
+//	ellipse 60,40 30,20 #1971c2 f#a5d8ff    an ellipse: centre x,y and radii rx,ry;  circle 60,40 25 is the same with one radius
+//
+// Any line takes: o40 (opacity 1-100: shadows, glass), h#ffd8a8 (hatched fill instead of solid: shading, texture),
+// r0 (roughness 0-2 on box/ellipse/arrow: r0 is clean and precise, r2 is sketchy).
 
 type shape struct {
-	kind   string // stroke, text, box, arrow
-	points [][2]float64
-	text   string
-	size   float64
-	color  string
-	fill   string
-	width  float64
-	angle  float64 // radians, only for "use"
+	kind     string // stroke, text, box, arrow
+	points   [][2]float64
+	text     string
+	size     float64
+	color    string
+	fill     string
+	width    float64
+	opacity  float64 // 1-100, 0 = default (100)
+	hatch    bool    // fill with hatching instead of solid
+	rough    int     // roughness 0-2 when roughSet
+	roughSet bool
+	angle    float64 // radians, only for "use"
 }
 
 var token = regexp.MustCompile(`[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?`)
@@ -68,7 +76,7 @@ func parseLine(line string) (shape, error) {
 		return use, nil
 	}
 	switch word, rest, _ := strings.Cut(line, " "); word {
-	case "text", "box", "arrow":
+	case "text", "box", "arrow", "ellipse", "circle":
 		s.kind, line = word, strings.TrimSpace(rest)
 	}
 	if s.kind == "text" {
@@ -87,10 +95,20 @@ func parseLine(line string) (shape, error) {
 			s.color = f // invisible stroke: pins a figure's bounding box so poses line up
 		case colour.MatchString(f):
 			s.color = expand(f)
-		case len(f) > 1 && f[0] == 'f' && colour.MatchString(f[1:]) && (s.kind == "stroke" || s.kind == "box"):
+		case len(f) > 1 && f[0] == 'f' && colour.MatchString(f[1:]) && (s.kind == "stroke" || s.kind == "box" || s.kind == "ellipse" || s.kind == "circle"):
 			s.fill = expand(f[1:])
-		case len(f) > 1 && f[0] == 'f' && colour.MatchString(f[1:]):
-			return s, fmt.Errorf("%s takes no fill: f#rrggbb is for strokes and boxes", s.kind)
+		case len(f) > 1 && f[0] == 'h' && colour.MatchString(f[1:]) && (s.kind == "stroke" || s.kind == "box" || s.kind == "ellipse" || s.kind == "circle"):
+			s.fill, s.hatch = expand(f[1:]), true
+		case len(f) > 1 && f[0] == 'o' && numbers(f[1:]) != nil && len(numbers(f[1:])) == 1:
+			o := numbers(f[1:])[0]
+			if o < 1 || o > 100 {
+				return s, fmt.Errorf("opacity %q must be o1 to o100", f)
+			}
+			s.opacity = o
+		case len(f) == 2 && f[0] == 'r' && f[1] >= '0' && f[1] <= '2' && s.kind != "stroke" && s.kind != "text":
+			s.rough, s.roughSet = int(f[1]-'0'), true
+		case len(f) > 1 && (f[0] == 'f' || f[0] == 'h') && colour.MatchString(f[1:]):
+			return s, fmt.Errorf("%s takes no fill: f#rrggbb and h#rrggbb are for strokes, boxes and ellipses", s.kind)
 		case len(f) > 1 && f[0] == 'w' && s.kind == "stroke":
 			w, err := strconv.ParseFloat(f[1:], 64)
 			if err != nil {
@@ -122,6 +140,19 @@ func parseLine(line string) (shape, error) {
 		if len(nums) == 3 {
 			s.size = nums[2]
 		}
+	case "circle":
+		nums := numbers(body)
+		if len(nums) != 3 {
+			return s, fmt.Errorf("circle needs x,y and a radius")
+		}
+		s.kind = "ellipse"
+		s.points = [][2]float64{{nums[0] - nums[2], nums[1] - nums[2]}, {2 * nums[2], 2 * nums[2]}}
+	case "ellipse":
+		nums := numbers(body)
+		if len(nums) != 4 {
+			return s, fmt.Errorf("ellipse needs centre x,y and radii rx,ry")
+		}
+		s.points = [][2]float64{{nums[0] - nums[2], nums[1] - nums[3]}, {2 * nums[2], 2 * nums[3]}}
 	default:
 		nums := numbers(body)
 		if len(nums) != 4 {

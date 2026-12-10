@@ -152,6 +152,15 @@ func (d *doc) addShapes(shapes []shape, o [2]float64) {
 		}
 		if s.fill != "" {
 			el["backgroundColor"], el["fillStyle"] = s.fill, "solid"
+			if s.hatch {
+				el["fillStyle"] = "hachure"
+			}
+		}
+		if s.opacity > 0 {
+			el["opacity"] = s.opacity
+		}
+		if s.roughSet {
+			el["roughness"] = s.rough
 		}
 		minX, minY, maxX, maxY := bounds(pts)
 		switch s.kind {
@@ -180,6 +189,9 @@ func (d *doc) addShapes(shapes []shape, o [2]float64) {
 			el["type"], el["x"], el["y"] = "rectangle", pts[0][0], pts[0][1]
 			el["width"], el["height"] = s.points[1][0], s.points[1][1]
 			el["roundness"] = roundness{3}
+		case "ellipse":
+			el["type"], el["x"], el["y"] = "ellipse", pts[0][0], pts[0][1]
+			el["width"], el["height"] = s.points[1][0], s.points[1][1]
 		case "arrow":
 			el["type"], el["x"], el["y"] = "arrow", pts[0][0], pts[0][1]
 			el["width"], el["height"] = math.Abs(pts[1][0]-pts[0][0]), math.Abs(pts[1][1]-pts[0][1])
