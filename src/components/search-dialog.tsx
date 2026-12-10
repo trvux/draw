@@ -1,3 +1,4 @@
+import { defaultFilter } from "cmdk"
 import { FileIcon, SquarePenIcon } from "lucide-react"
 import { useEffect } from "react"
 
@@ -11,7 +12,7 @@ import {
   CommandList,
 } from "@/components/ui/command"
 import type { Node } from "@/lib/api"
-import { drawings, parentOf } from "@/lib/paths"
+import { drawings, fold, parentOf } from "@/lib/paths"
 
 export function SearchDialog({
   open,
@@ -51,7 +52,7 @@ export function SearchDialog({
       description=""
       className="top-24 data-open:animate-none data-closed:animate-none"
     >
-      <Command>
+      <Command filter={(value, search) => defaultFilter(fold(value), fold(search))}>
         <CommandInput placeholder="Drawing or folder name…" />
         <CommandList>
           <CommandEmpty>No results.</CommandEmpty>

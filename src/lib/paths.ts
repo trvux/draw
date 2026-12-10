@@ -39,3 +39,7 @@ export function timeAgo(time: number) {
   if (minutes > -60 * 24) return relative.format(Math.round(minutes / 60), "hour")
   return relative.format(Math.round(minutes / 60 / 24), "day")
 }
+
+/** Bỏ dấu để gõ "tong" vẫn tìm ra "tổng". "đ" không tách dấu được nên đổi riêng. */
+export const fold = (text: string) =>
+  text.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D")
