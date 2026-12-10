@@ -9,36 +9,57 @@ export const MAX_OUTPUT = 2 * MAX_FRAMES // khung trong video, tính cả khung 
 type El = Record<string, unknown>
 type Scene = { elements?: El[] }
 
+const cubic = (p0: number, p1: number, p2: number, p3: number, t: number) =>
+  0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t)
+
 /**
  * Khung trung gian giữa hai cảnh cùng cấu trúc (cùng số phần tử, cùng loại theo thứ tự):
- * x, y (và các điểm của nét có cùng số điểm) chạy tuyến tính; màu và chữ theo cảnh gần hơn. Khác cấu trúc thì trả undefined (cắt thẳng).
+ * x, y, góc xoay (và các điểm của nét có cùng số điểm) chạy giữa hai cảnh; màu và chữ theo cảnh gần hơn.
+ * Mặc định chạy thẳng; có `around` (cảnh trước và sau) thì đi theo đường cong Catmull-Rom qua các cảnh,
+ * nên tốc độ liên tục, không dừng rồi đi lại ở mỗi cảnh. Khác cấu trúc thì trả undefined (cắt thẳng).
  */
-export function between(a: Scene, b: Scene, t: number): Scene | undefined {
+export function between(a: Scene, b: Scene, t: number, around?: { before?: Scene; after?: Scene }): Scene | undefined {
   const live = (s: Scene) => (s.elements ?? []).filter((e) => !e.isDeleted)
+  const same = (x: El[], y: El[]) => x.length === y.length && x.every((e, i) => e.type === y[i]!.type)
   const ea = live(a)
   const eb = live(b)
-  if (ea.length !== eb.length || ea.some((e, i) => e.type !== eb[i]!.type)) return undefined
+  if (!same(ea, eb)) return undefined
+  const pre = around?.before && live(around.before)
+  const post = around?.after && live(around.after)
+  const before = pre && same(pre, ea) ? pre : ea
+  const after = post && same(eb, post) ? post : eb
+  const smooth = around !== undefined
   const near = t < 0.5 ? ea : eb
-  const mix = (p: unknown, q: unknown) => Number(p) + (Number(q) - Number(p)) * t
+  const at = (get: (e: El) => number, i: number) =>
+    smooth
+      ? cubic(get(before[i]!), get(ea[i]!), get(eb[i]!), get(after[i]!), t)
+      : get(ea[i]!) + (get(eb[i]!) - get(ea[i]!)) * t
+  const num = (k: string) => (e: El) => Number(e[k] ?? 0)
   // Nét có cùng số điểm thì các điểm cũng chạy: dây tơ vẫn dính vào một chỗ cố định, tay chân đổi dáng.
   const pts = (e: El) => (Array.isArray(e.points) ? (e.points as number[][]) : undefined)
   return {
     ...b,
     elements: near.map((e, i) => {
+      const moved: El = { ...e, x: at(num("x"), i), y: at(num("y"), i) }
+      if (ea[i]!.angle !== undefined || eb[i]!.angle !== undefined) moved.angle = at(num("angle"), i)
       const pa = pts(ea[i]!)
       const pb = pts(eb[i]!)
-      const moved: El = { ...e, x: mix(ea[i]!.x, eb[i]!.x), y: mix(ea[i]!.y, eb[i]!.y) }
       if (pa && pb && pa.length === pb.length) {
-        moved.points = pa.map((p, k) => [mix(p[0], pb[k]![0]), mix(p[1], pb[k]![1])])
-        moved.width = mix(ea[i]!.width, eb[i]!.width)
-        moved.height = mix(ea[i]!.height, eb[i]!.height)
+        const ok = (p?: number[][]) => (p && p.length === pa.length ? p : undefined)
+        const p0 = ok(pts(before[i]!)) ?? pa
+        const p3 = ok(pts(after[i]!)) ?? pb
+        const coord = (k: number, c: 0 | 1) =>
+          smooth ? cubic(p0[k]![c]!, pa[k]![c]!, pb[k]![c]!, p3[k]![c]!, t) : pa[k]![c]! + (pb[k]![c]! - pa[k]![c]!) * t
+        moved.points = pa.map((_, k) => [coord(k, 0), coord(k, 1)])
+        moved.width = at(num("width"), i)
+        moved.height = at(num("height"), i)
       }
       return moved
     }),
   }
 }
 
-export async function encode(frames: Blob[], step: number, ffmpeg: string | undefined): Promise<Blob> {
+export async function encode(frames: Blob[], step: number, ffmpeg: string | undefined, fps = 10): Promise<Blob> {
   if (!ffmpeg) throw new Error("Video export is not set up on this server")
   if (frames.length === 0) throw new Error("The drawing is empty")
   if (frames.length > MAX_OUTPUT) throw new Error(`At most ${MAX_OUTPUT} frames per video`)
@@ -51,7 +72,7 @@ export async function encode(frames: Blob[], step: number, ffmpeg: string | unde
         ffmpeg, "-y", "-loglevel", "error",
         "-framerate", String(1 / step), "-i", join(dir, "f%04d.png"),
         "-vf", "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:white,format=yuv420p,tpad=stop_mode=clone:stop_duration=2",
-        "-r", "10", "-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage", "-movflags", "+faststart", out,
+        "-r", String(fps), "-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage", "-movflags", "+faststart", out,
       ],
       { stderr: "pipe", timeout: 90_000 }
     )

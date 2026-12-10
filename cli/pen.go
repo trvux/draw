@@ -13,7 +13,7 @@ import (
 //
 //	#e03131 w3 f#ffd8a8 M10 10 C20 0 40 0 50 10 Z   a freehand stroke (SVG path data; colour, width and solid fill optional)
 //	text 40,200 "Hello" 24 #1971c2          text at x,y (size and colour optional)
-//	use folder/name 40,60                   stamp another drawing here (its top-left lands on x,y): draw a figure once, reuse it
+//	use folder/name 40,60 [r30]             stamp another drawing here (top-left on x,y, optionally turned r degrees clockwise about its centre)
 //	box 10,10 200,80 #2f9e44 f#d3f9d8       a rectangle at x,y with width,height (fill optional)
 //	arrow 10,10 120,60 #e03131              an arrow from x,y to x,y
 
@@ -25,6 +25,7 @@ type shape struct {
 	color  string
 	fill   string
 	width  float64
+	angle  float64 // radians, only for "use"
 }
 
 var token = regexp.MustCompile(`[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?`)
@@ -52,11 +53,19 @@ func parseLine(line string) (shape, error) {
 	s := shape{kind: "stroke"}
 	if word, rest, _ := strings.Cut(line, " "); word == "use" {
 		f := strings.Fields(rest)
-		if len(f) != 2 || len(numbers(f[1])) != 2 {
-			return s, errors.New("use needs a drawing and a position: use folder/name x,y")
+		if len(f) < 2 || len(f) > 3 || len(numbers(f[1])) != 2 {
+			return s, errors.New("use needs a drawing and a position: use folder/name x,y [rDEGREES]")
 		}
 		xy := numbers(f[1])
-		return shape{kind: "use", text: f[0], points: [][2]float64{{xy[0], xy[1]}}}, nil
+		use := shape{kind: "use", text: f[0], points: [][2]float64{{xy[0], xy[1]}}}
+		if len(f) == 3 {
+			deg := numbers(f[2][1:])
+			if f[2][0] != 'r' || len(deg) != 1 {
+				return s, fmt.Errorf("use: %q is not a rotation like r30 (degrees, clockwise)", f[2])
+			}
+			use.angle = deg[0] * math.Pi / 180
+		}
+		return use, nil
 	}
 	switch word, rest, _ := strings.Cut(line, " "); word {
 	case "text", "box", "arrow":

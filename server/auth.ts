@@ -298,7 +298,8 @@ export async function createApp(data: string, config: Config) {
 
     if (url.pathname === "/api/video" && req.method === "GET") {
       const step = Number(url.searchParams.get("step") ?? 0.8)
-      if (!(step >= 0.2 && step <= 10)) return fail(400, "step must be between 0.2 and 10 seconds")
+      const moving = Number(url.searchParams.get("tween") ?? 0) > 0 // khung chuyển động cần giữ cảnh chính rất ngắn
+      if (!(step >= (moving ? 0.02 : 0.2) && step <= 10)) return fail(400, `step must be between ${moving ? 0.02 : 0.2} and 10 seconds`)
       // Một bản vẽ: hiện dần từng phần tử. Nhiều bản vẽ: mỗi bản một cảnh, nối nhau như hoạt hình tĩnh.
       const scenes: unknown[] = []
       for (const path of url.searchParams.getAll("path")) {
@@ -309,14 +310,18 @@ export async function createApp(data: string, config: Config) {
       if (scenes.length === 0) return fail(400, "path is required")
       const tween = Number(url.searchParams.get("tween") ?? 0)
       if (!Number.isInteger(tween) || tween < 0 || tween > 30) return fail(400, "tween must be a whole number from 0 to 30")
+      const fps = Number(url.searchParams.get("fps") ?? 10)
+      if (!Number.isInteger(fps) || fps < 5 || fps > 30) return fail(400, "fps must be a whole number from 5 to 30")
+      const ease = url.searchParams.get("ease") ?? "linear"
+      if (ease !== "linear" && ease !== "smooth") return fail(400, "ease must be linear or smooth")
       try {
         // Có khung chuyển động: video chạy 10 khung/giây, cảnh chính giữ `step` giây.
         const smooth = tween > 0 && scenes.length > 1
         const frames =
           scenes.length === 1
             ? await render.frames(scenes[0], MAX_FRAMES)
-            : await render.finals(scenes, MAX_FRAMES, tween, smooth ? Math.max(1, Math.round(step * 10)) : 1)
-        return new Response(await encode(frames, smooth ? 0.1 : step, config.ffmpeg), { headers: { "content-type": "video/mp4" } })
+            : await render.finals(scenes, MAX_FRAMES, tween, smooth ? Math.max(1, Math.round(step * fps)) : 1, ease === "smooth")
+        return new Response(await encode(frames, smooth ? 1 / fps : step, config.ffmpeg, fps), { headers: { "content-type": "video/mp4" } })
       } catch (e) {
         return fail(503, (e as Error).message)
       }
