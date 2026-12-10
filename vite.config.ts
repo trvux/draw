@@ -6,6 +6,8 @@ import { defineConfig } from "vite"
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: { "process.env.IS_PREACT": JSON.stringify("false") },
+  server: { proxy: { "/api": "http://localhost:3000" } },
   resolve: {
     alias: {
       "@": resolve(import.meta.dirname, "./src"),
