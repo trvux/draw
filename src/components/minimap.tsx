@@ -91,7 +91,7 @@ export function Minimap({ editor, dark }: { editor: { current: Api | null }; dar
   }
 
   return (
-    <div className="pointer-events-none absolute bottom-4 left-[15rem] z-3 hidden flex-col items-start gap-2 font-sans group-has-[.excalidraw--mobile]/editor:hidden min-[731px]:flex">
+    <div className="pointer-events-none absolute bottom-(--float-edge) left-(--float-after-history) z-3 hidden flex-col items-start gap-2 font-sans group-has-[.excalidraw--mobile]/editor:hidden min-[731px]:flex">
       {open && (
         <canvas
           ref={canvas}
@@ -111,7 +111,7 @@ export function Minimap({ editor, dark }: { editor: { current: Api | null }; dar
         title={open ? "Hide minimap" : "Show minimap"}
         aria-label="Minimap"
         aria-pressed={open}
-        className={`pointer-events-auto size-9 rounded-lg bg-popover shadow-island ${open ? "bg-accent" : ""}`}
+        className={`pointer-events-auto size-(--float-size) rounded-lg bg-popover shadow-island ${open ? "bg-accent" : ""}`}
         onClick={() => setOpen((v) => !v)}
       >
         <MapIcon />
