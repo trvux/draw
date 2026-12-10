@@ -2,12 +2,13 @@
 
 ## Intent
 Replace the browser's basic-auth box with a login page in draw's own design, quick to use and closed to bots.
+About 4 people on one team use it; their emails are not needed.
 Add a user block at the bottom of the sidebar (like ELC, with a menu fitted to draw).
 
 ## Goals / non-goals
-- Goals: one account; sign in once per 30 days; bots stopped; current password keeps working.
-- Non-goals: sign-up, several users, roles, in-app password change, email reset.
-- Failure: the site is reachable without a password at any point of the rollout.
+- Goals: a few named accounts sharing one workspace; sign in once per 30 days; bots stopped; current password keeps working.
+- Non-goals: public sign-up, email, private per-user drawings, real-time co-editing.
+- Failure: the site is reachable without a password at any point of the rollout, or one member's autosave silently overwrites another's work.
 
 ## Approaches
 1. Google sign-in with an email allowlist: one click, but depends on a Google Cloud OAuth client.
@@ -15,15 +16,21 @@ Add a user block at the bottom of the sidebar (like ELC, with a menu fitted to d
 3. **Password + Turnstile (chosen by the owner):** no third-party account to sign in with, no DNS move.
 
 ## Design
-- Login page: "draw" wordmark, password field, Turnstile widget, "Sign in". UI in English.
-- `POST /api/login` verifies the Turnstile token with Cloudflare, then the password against the bcrypt
-  `PASSWORD_HASH` already on the VPS (`Bun.password.verify`).
+- Login page: "draw" wordmark, username, password field, Turnstile widget, "Sign in". UI in English.
+- `POST /api/login` verifies the Turnstile token with Cloudflare, then the password (`Bun.password.verify`).
+  Accounts live in `data/.users.json`. The first one is `vux` (admin), created from the `PASSWORD_HASH`
+  already on the VPS.
+- Admin invites from the user menu: a one-time link, valid 7 days, where the person picks a username
+  and password. Admin can remove a member; a forgotten password means remove and invite again.
+- Everyone sees every project. Only the admin can delete forever.
+- A save carries the version it started from. If someone else saved in between, the server rejects it
+  and the editor says so and offers to reload, keeping a copy of the local changes.
 - 5 failed attempts per IP in 15 minutes, then wait.
-- Session: signed cookie, HttpOnly, Secure, SameSite=Lax, 30 days. Changing the password signs everyone out.
-- Every other `/api/*` route needs the cookie. Without `PASSWORD_HASH` the server refuses requests
+- Session: signed cookie, HttpOnly, Secure, SameSite=Lax, 30 days. Removing a member ends their session.
+- Every other `/api/*` route needs the cookie. With no account configured the server refuses requests
   (local development opts out explicitly).
-- Sidebar bottom: Trash, then user block (avatar initial + "vux") opening a menu:
-  Theme (Light / Dark / System), Sign out. The old "Dark mode" row is removed.
+- Sidebar bottom: Trash, then user block (avatar initial + username) opening a menu:
+  Theme (Light / Dark / System), Members (admin only: invite, remove), Sign out. The old "Dark mode" row is removed.
 - Caddy's `basic_auth` is removed only after the app with login is running on that host.
 - Turnstile keys come from `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`; Cloudflare's test keys locally.
 
