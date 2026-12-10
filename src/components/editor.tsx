@@ -261,7 +261,7 @@ function Editor({
           <MainMenu.DefaultItems.ChangeCanvasBackground />
           <MainMenu.Separator />
           <MainMenu.ItemLink href="https://github.com/trvux/draw" icon={<GitBranchIcon />}>GitHub</MainMenu.ItemLink>
-          <MainMenu.ItemLink href="https://github.com/trvux" icon={<UserPlusIcon />}>Follow me</MainMenu.ItemLink>
+          <MainMenu.ItemLink href="https://x.com/_trvux" icon={<UserPlusIcon />}>Follow me</MainMenu.ItemLink>
           <MainMenu.Item onSelect={signOut} icon={<LogOutIcon />}>Sign out</MainMenu.Item>
         </MainMenu>
       </Excalidraw>
