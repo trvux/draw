@@ -2,7 +2,7 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types"
 import { MapIcon } from "lucide-react"
 import { useEffect, useRef, useState, type PointerEvent } from "react"
 
-import { Button } from "@/components/ui/button"
+import { Toggle } from "@/components/ui/toggle"
 
 const W = 220
 const H = 150
@@ -116,17 +116,16 @@ export function Minimap({ editor, dark }: { editor: { current: Api | null }; dar
           onPointerMove={go}
         />
       )}
-      <Button
-        variant="ghost"
+      <Toggle
         size="icon"
         title={open ? "Hide minimap" : "Show minimap"}
         aria-label="Minimap"
-        aria-pressed={open}
-        className={`pointer-events-auto size-(--float-size) rounded-full bg-popover shadow-island ${open ? "bg-accent" : ""}`}
-        onClick={() => setOpen((v) => !v)}
+        pressed={open}
+        onPressedChange={setOpen}
+        className="pointer-events-auto size-(--float-size) rounded-full bg-popover shadow-island aria-pressed:bg-accent"
       >
         <MapIcon />
-      </Button>
+      </Toggle>
     </div>
   )
 }

@@ -21,6 +21,7 @@ import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Toggle } from "@/components/ui/toggle"
 import { Kbd } from "@/components/ui/kbd"
 import { Separator } from "@/components/ui/separator"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -82,34 +83,34 @@ export function Toolbar({ api }: { api: Api | null }) {
   return (
     <div className="pointer-events-auto flex h-(--float-size) items-center gap-0.5 rounded-full bg-popover px-0.5 font-sans text-popover-foreground shadow-island">
       <Tip label={state.locked ? "Unlock tool" : "Keep tool active"} keys="Q">
-        <Button
-          variant={state.locked ? "default" : "ghost"}
+        <Toggle
+          variant="tool"
           size="icon-sm"
           aria-label="Keep tool active"
-          aria-pressed={state.locked}
-          onClick={() => {
-            api?.setActiveTool({ type: state.tool as Tool, locked: !state.locked })
+          pressed={state.locked}
+          onPressedChange={(locked) => {
+            api?.setActiveTool({ type: state.tool as Tool, locked })
             focusCanvas()
           }}
         >
           {state.locked ? <LockIcon /> : <LockOpenIcon />}
-        </Button>
+        </Toggle>
       </Tip>
       {GROUPS.map((group, i) => (
         <div key={i} className="flex items-center gap-0.5">
           <Separator orientation="vertical" className="mx-1 h-5" />
           {group.map((tool) => (
             <Tip key={tool.type} label={tool.label} keys={tool.key}>
-              <Button
-                variant={state.tool === tool.type ? "default" : "ghost"}
+              <Toggle
+                variant="tool"
                 size="icon-sm"
                 aria-label={tool.label}
-                aria-pressed={state.tool === tool.type}
+                pressed={state.tool === tool.type}
                 data-testid={`tool-${tool.type}`}
-                onClick={() => pick(tool.type)}
+                onPressedChange={() => pick(tool.type)}
               >
                 <tool.icon />
-              </Button>
+              </Toggle>
             </Tip>
           ))}
         </div>
