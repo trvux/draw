@@ -7,6 +7,7 @@ import { AppSidebar } from "@/components/app-sidebar"
 import { MembersDialog } from "@/components/members-dialog"
 import { Library } from "@/components/library"
 import { NameDialog, type NameRequest } from "@/components/name-dialog"
+import { StyleTuner } from "@/components/style-tuner"
 import { SearchDialog } from "@/components/search-dialog"
 import { useSearchMorph } from "@/lib/search-morph"
 import { useTheme } from "@/components/theme-provider"
@@ -17,6 +18,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import type { Actions } from "@/lib/actions"
 import { api, saver, type Node } from "@/lib/api"
+import { isLocal } from "@/lib/tuner"
 import { childrenOf, join, nameOf, parentOf, parseHash, toHash, type View } from "@/lib/paths"
 
 // Khung vẽ nặng, tải riêng để trang chủ hiện ngay.
@@ -220,6 +222,7 @@ export function App() {
         <MembersDialog open={membersOpen} onClose={() => setMembersOpen(false)} />
         <NameDialog request={naming} onClose={() => setNaming(null)} />
         <TrashDialog open={trashOpen} onClose={() => setTrashOpen(false)} onRestored={refresh} />
+        {isLocal && <StyleTuner />}
         {/* Trong khung vẽ, góc đó có nút trợ giúp (máy tính) và thanh công cụ (điện thoại). */}
         <Toaster
           offset={{ bottom: 16, right: view.type === "drawing" ? 64 : 16 }}
