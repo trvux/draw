@@ -13,6 +13,8 @@ import { useEffect, useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { EDGES, FILL, HEAD, ROUGH, STYLE, WIDTH } from "@/components/prop-icons"
 import { Input } from "@/components/ui/input"
+import { Toggle } from "@/components/ui/toggle"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { BACKGROUND, SHADES, STROKE } from "@/lib/palette"
 
@@ -335,12 +337,13 @@ function Swatches({ colors, value, onPick }: { colors: string[]; value: string; 
   return (
     <div className="flex gap-1.5">
       {colors.map((c) => (
-        <button
+        <Toggle
           key={c}
+          variant="swatch"
+          size="swatch"
           aria-label={c === "transparent" ? "Transparent" : c}
-          aria-pressed={value === c}
-          onClick={() => onPick(c)}
-          className="grid size-7 place-items-center rounded-lg border outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:ring-2 aria-pressed:ring-ring"
+          pressed={value === c}
+          onPressedChange={() => onPick(c)}
         >
           {c === "transparent" ? (
             <MinusIcon className="size-4 text-muted-foreground" />
@@ -348,7 +351,7 @@ function Swatches({ colors, value, onPick }: { colors: string[]; value: string; 
             // Excalidraw đảo màu nét ở chế độ tối; ô mẫu đảo theo để khớp màu thấy trên canvas.
             <span className="size-full rounded-lg dark:[filter:invert(93%)_hue-rotate(180deg)]" style={{ background: c }} />
           )}
-        </button>
+        </Toggle>
       ))}
       <ColourPicker value={value} custom={!colors.includes(value) && value !== "transparent"} onPick={onPick} />
     </div>
@@ -363,31 +366,21 @@ function ColourPicker({ value, custom, onPick }: { value: string; custom: boolea
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button
-          aria-label="More colours"
-          aria-pressed={custom}
-          className="grid size-7 place-items-center overflow-hidden rounded-lg border text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:ring-2 aria-pressed:ring-ring"
-        >
+        <Toggle variant="swatch" size="swatch" aria-label="More colours" pressed={custom} className="text-muted-foreground">
           {custom ? (
             <span className="size-full dark:[filter:invert(93%)_hue-rotate(180deg)]" style={{ background: value }} />
           ) : (
             <PlusIcon className="size-4" />
           )}
-        </button>
+        </Toggle>
       </PopoverTrigger>
       <PopoverContent side="right" align="start" className="w-auto gap-3 p-3">
         <div className="grid grid-cols-9 gap-1">
           {SHADES.map((col) =>
             col.map((c) => (
-              <button
-                key={c}
-                aria-label={c}
-                aria-pressed={value === c}
-                onClick={() => onPick(c)}
-                className="size-6 overflow-hidden rounded-lg border outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:ring-2 aria-pressed:ring-ring"
-              >
+              <Toggle key={c} variant="swatch" size="swatch-sm" aria-label={c} pressed={value === c} onPressedChange={() => onPick(c)}>
                 <span className="block size-full dark:[filter:invert(93%)_hue-rotate(180deg)]" style={{ background: c }} />
-              </button>
+              </Toggle>
             ))
           )}
         </div>
@@ -419,21 +412,19 @@ function Choices({
   onPick: (v: string) => void
 }) {
   return (
-    <div role="group" className="flex gap-0.5 rounded-full bg-muted p-0.5">
+    <ToggleGroup
+      type="single"
+      variant="segmented"
+      spacing={0.5}
+      value={value}
+      onValueChange={(v) => v && onPick(v)}
+      className="w-full rounded-full bg-muted p-0.5"
+    >
       {options.map(([v, label, icon]) => (
-        <Button
-          key={v}
-          size="sm"
-          variant="toggle"
-          aria-pressed={value === v}
-          aria-label={label}
-          title={label}
-          onClick={() => onPick(v)}
-          className="h-7 flex-1 px-1 text-xs"
-        >
+        <ToggleGroupItem key={v} value={v} size="sm" aria-label={label} title={label} className="flex-1 px-1">
           {icon ?? label}
-        </Button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   )
 }
