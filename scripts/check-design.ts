@@ -11,11 +11,16 @@ const rules: [RegExp, string][] = [
   [/\brounded-(none|sm|md|2xl|3xl)\b/, "radius off the scale: use rounded-lg (control), rounded-xl (container), rounded-dialog, rounded-full"],
   [/\bfont-(bold|semibold|extrabold|black)\b/, "no bold: use text-foreground vs text-muted-foreground, or font-medium"],
   [/\btext-(lg|2xl|4xl|5xl)\b/, "type size off the scale: text-xs, text-sm, text-base, text-xl (text-3xl only for the wordmark)"],
+  [/<(button|input|textarea|select|label)[\s>]/, "raw form control: use Button / Input / Textarea / Label from ui/ (add the shadcn component if missing)"],
+  [/role="(group|radiogroup|switch|tablist)"/, "hand-rolled control group: use ToggleGroup / Tabs / Switch from ui/"],
+  [/\bshadow-island\b/, "floating surface: use Island or a Button/Toggle float variant, do not repeat the shadow"],
+  [/(?<![-\w])bg-popover\b/, "popover surface colour: use Island or a ui/ component"],
   [/\b(?:bg|text|border|ring|fill|stroke)-(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-\d{2,3}\b/, "palette colour: use a semantic token (success, warning, info, destructive, muted…)"],
 ]
 
 const bad: string[] = []
-for await (const file of new Glob("src/components/**/*.tsx").scan(".")) {
+const files = [...new Glob("src/components/**/*.tsx").scanSync("."), "src/App.tsx", "src/main.tsx"]
+for (const file of files) {
   if (file.startsWith("src/components/ui/")) continue
   const lines = (await Bun.file(file).text()).split("\n")
   lines.forEach((line, i) => {

@@ -17,6 +17,9 @@ const buttonVariants = cva(
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         // Nút đứng riêng trên khung vẽ: cùng bề mặt với Island.
         float: "pointer-events-auto bg-popover text-popover-foreground shadow-island hover:bg-accent aria-expanded:bg-accent",
+        // Nút phủ kín thẻ (stretched link): chữ là tên, vùng bấm là cả thẻ; vòng focus vẽ quanh thẻ.
+        cover:
+          "block h-auto w-full justify-start rounded-none p-0 text-left after:absolute after:inset-0 after:rounded-xl focus-visible:ring-0 focus-visible:after:ring-2 focus-visible:after:ring-ring",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
