@@ -66,9 +66,6 @@ function MenuButton({ node, actions }: { node: Node; actions: Actions }) {
 const enter = "motion-safe:animate-in fade-in slide-in-from-bottom-3 fill-mode-both duration-300 ease-out"
 const delay = (index: number) => ({ animationDelay: `${Math.min(index, 12) * 35}ms` })
 
-/** Nút phủ kín thẻ: bấm đâu cũng mở, trừ menu "…" nằm trên. */
-const cover = "text-left outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
-
 export function Library({ tree, view, actions }: { tree: Node[]; view: View; actions: Actions }) {
   const folder = view.type === "folder" ? view.path : ""
   const here = childrenOf(tree, folder)
@@ -156,9 +153,9 @@ export function Library({ tree, view, actions }: { tree: Node[]; view: View; act
                     <FolderIcon />
                   </ItemMedia>
                   <div className="min-w-0 flex-1">
-                    <button className={`block w-full truncate font-medium ${cover}`} onClick={() => actions.go({ type: "folder", path: node.path })}>
+                    <Button variant="cover" size="cover" className="truncate" onClick={() => actions.go({ type: "folder", path: node.path })}>
                       {node.name}
-                    </button>
+                    </Button>
                     <p className="text-xs text-muted-foreground">{count(drawings(node.children!).length)}</p>
                   </div>
                   <MenuButton node={node} actions={actions} />
@@ -182,9 +179,9 @@ export function Library({ tree, view, actions }: { tree: Node[]; view: View; act
                 </div>
                 <div className="flex items-center gap-2 py-2 pr-2 pl-3">
                   <div className="min-w-0 flex-1">
-                    <button className={`block w-full truncate font-medium ${cover}`} onClick={() => actions.go({ type: "drawing", path: node.path })}>
+                    <Button variant="cover" size="cover" className="truncate" onClick={() => actions.go({ type: "drawing", path: node.path })}>
                       {node.name}
-                    </button>
+                    </Button>
                     <p className="truncate font-mono text-xs text-muted-foreground">
                       {view.type === "recent" && parentOf(node.path) ? `${parentOf(node.path)} · ` : ""}
                       {timeAgo(node.updated!)}

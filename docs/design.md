@@ -1,6 +1,6 @@
 # draw design system
 
-Source of truth: `src/index.css` (tokens) and `src/components/ui/` (shadcn, radix-nova). Method follows Rex's theme and ELC `PRINCIPLES.md`: learn mechanisms, never copy surfaces. UI text is English. `bun run check:design` (CI) enforces the rules marked ✓.
+Source of truth: `src/index.css` (tokens) and `src/components/ui/` (shadcn, radix-nova). **Everything visible goes through a `ui/` component** (add the shadcn one with `bunx shadcn@latest add <name>` if it is missing): no raw `<button>/<input>/<label>/<textarea>/<select>`, no `role="group"` segmented controls (use `ToggleGroup`), floating surfaces use `Island` or the `float` variants, never `shadow-island`/`bg-popover` by hand. `check:design` fails on these ✓. Method follows Rex's theme and ELC `PRINCIPLES.md`: learn mechanisms, never copy surfaces. UI text is English. `bun run check:design` (CI) enforces the rules marked ✓.
 
 ## 1. Colour
 - Four base variables: `--paper`, `--surface`, `--ink`, `--brand` (`:root`, `.dark`). Every shadcn token is a `color-mix` of ink over surface/paper, so a base change changes everything, light and dark.

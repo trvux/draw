@@ -17,6 +17,9 @@ const buttonVariants = cva(
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         // Nút đứng riêng trên khung vẽ: cùng bề mặt với Island.
         float: "pointer-events-auto bg-popover text-popover-foreground shadow-island hover:bg-accent aria-expanded:bg-accent",
+        // Nút phủ kín thẻ (stretched link): chữ là tên, vùng bấm là cả thẻ; vòng focus vẽ quanh thẻ.
+        cover:
+          "block w-full justify-start rounded-none border-0 text-left text-[length:inherit] whitespace-normal select-text transition-none after:absolute after:inset-0 after:rounded-xl focus-visible:ring-0 focus-visible:after:ring-2 focus-visible:after:ring-ring active:translate-y-0",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
@@ -27,6 +30,8 @@ const buttonVariants = cva(
         icon: "size-9",
         float: "h-(--float-size) gap-2 px-3",
         "icon-float": "size-(--float-size)",
+        // Không đệm, không chiều cao cố định: nút trần như một dòng chữ.
+        cover: "h-auto gap-0 p-0",
         "icon-xs":
           "size-6 [&_svg:not([class*='size-'])]:size-3",
         "icon-sm":

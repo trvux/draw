@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import { EDGES, FILL, HEAD, ROUGH, STYLE, WIDTH } from "@/components/prop-icons"
 import { Island } from "@/components/ui/island"
 import { Input } from "@/components/ui/input"
+import { Slider } from "@/components/ui/slider"
 import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -292,15 +293,13 @@ export function PropertiesPanel({ api }: { api: Api | null }) {
         </>
       )}
       <Row label={`Opacity ${values.opacity}`}>
-        <input
-          type="range"
+        <Slider
           min={0}
           max={100}
           step={10}
-          value={values.opacity}
+          value={[values.opacity]}
           aria-label="Opacity"
-          className="w-full accent-foreground"
-          onChange={(e) => change(api, { opacity: Number(e.target.value) }, { currentItemOpacity: Number(e.target.value) })}
+          onValueChange={([opacity]) => change(api, { opacity }, { currentItemOpacity: opacity })}
         />
       </Row>
       {Object.keys(api.getAppState().selectedElementIds).length > 0 && (
