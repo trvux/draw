@@ -1,6 +1,6 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
 /**
@@ -11,7 +11,7 @@ const islandVariants = cva("pointer-events-auto bg-popover font-sans text-popove
   variants: {
     variant: {
       // Thanh ngang một hàng điều khiển, hình viên thuốc.
-      bar: "flex h-(--float-size) items-center rounded-full",
+      bar: "flex h-(--float-size) items-center rounded-pill",
       // Hộp chứa nhiều hàng.
       panel: "rounded-xl",
     },

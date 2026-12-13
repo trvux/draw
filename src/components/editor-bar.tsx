@@ -1,7 +1,7 @@
 import { ArrowLeftIcon } from "lucide-react"
 import { useSyncExternalStore, type ReactNode } from "react"
 
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 
 import { Button } from "@/components/ui/button"
 import { Island } from "@/components/ui/island"
@@ -11,11 +11,13 @@ import { nameOf, parentOf } from "@/lib/paths"
 const LABEL = { saved: "Saved", saving: "Saving…", error: "Not saved" }
 const DOT = { saved: "bg-success", saving: "bg-warning animate-pulse", error: "bg-destructive" }
 
+const dot = "size-2 rounded-full transition-colors" // design-ok: true circle
+
 function SaveStatus() {
   const state = useSyncExternalStore(saveState.subscribe, saveState.get)
   return (
     <span role="status" title={LABEL[state]} className="grid size-6 shrink-0 place-items-center">
-      <span className={`size-2 rounded-full transition-colors ${DOT[state]}`} />
+      <span className={`${dot} ${DOT[state]}`} />
       <span className="sr-only">{LABEL[state]}</span>
     </span>
   )
