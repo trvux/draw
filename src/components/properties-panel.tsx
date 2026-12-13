@@ -12,6 +12,7 @@ import { useEffect, useState, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { EDGES, FILL, HEAD, ROUGH, STYLE, WIDTH } from "@/components/prop-icons"
+import { Island } from "@/components/ui/island"
 import { Input } from "@/components/ui/input"
 import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -144,7 +145,7 @@ export function PropertiesPanel({ api }: { api: Api | null }) {
   const arrows = [...kinds].every((k) => k === "arrow" || k === "line")
 
   return (
-    <div className="pointer-events-auto flex max-h-full w-56 flex-col gap-4 overflow-y-auto rounded-xl bg-popover p-3 font-sans text-sm text-popover-foreground shadow-island">
+    <Island variant="panel" className="flex max-h-full w-56 flex-col gap-4 overflow-y-auto p-3 text-sm">
       <Row label="Stroke">
         <Swatches
           colors={STROKE}
@@ -320,7 +321,7 @@ export function PropertiesPanel({ api }: { api: Api | null }) {
           </div>
         </Row>
       )}
-    </div>
+    </Island>
   )
 }
 

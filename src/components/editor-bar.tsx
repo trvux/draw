@@ -1,7 +1,10 @@
 import { ArrowLeftIcon } from "lucide-react"
 import { useSyncExternalStore, type ReactNode } from "react"
 
+import { cn } from "cn"
+
 import { Button } from "@/components/ui/button"
+import { Island } from "@/components/ui/island"
 import { saveState } from "@/lib/api"
 import { nameOf, parentOf } from "@/lib/paths"
 
@@ -34,9 +37,7 @@ export function EditorBar({
 }) {
   const back = `Back to ${parentOf(path) || "Home"}`
   return (
-    <div
-      className={`pointer-events-auto flex h-(--float-size) min-w-0 items-center rounded-full bg-popover font-sans text-popover-foreground shadow-island ${className}`}
-    >
+    <Island className={cn("min-w-0", className)}>
       <Button variant="ghost" size="icon" title={back} aria-label={back} onClick={onBack}>
         <ArrowLeftIcon />
       </Button>
@@ -45,6 +46,6 @@ export function EditorBar({
       </Button>
       <SaveStatus />
       {children}
-    </div>
+    </Island>
   )
 }

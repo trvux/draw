@@ -15,6 +15,8 @@ const toggleVariants = cva(
         // Thanh chọn (segmented): tắt = chữ xám trên nền muted, bật = nền sáng nổi lên bằng viền mảnh.
         segmented:
           "rounded-full text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-checked:bg-background aria-pressed:text-foreground aria-checked:text-foreground aria-pressed:shadow-island aria-checked:shadow-island",
+        // Nút bật/tắt đứng riêng trên khung vẽ: cùng bề mặt với Island.
+        float: "pointer-events-auto rounded-full bg-popover shadow-island hover:bg-accent aria-pressed:bg-accent",
         // Ô mẫu màu: bật = vòng ring.
         swatch: "rounded-lg border aria-pressed:ring-2 aria-checked:ring-2 aria-pressed:ring-ring aria-checked:ring-ring",
       },
@@ -22,6 +24,7 @@ const toggleVariants = cva(
         default: "h-8 min-w-8 px-2.5",
         sm: "h-7 min-w-7 px-2.5 text-xs",
         icon: "size-9",
+        "icon-float": "size-(--float-size)",
         "icon-sm": "size-8",
         swatch: "size-7 overflow-hidden p-0",
         "swatch-sm": "size-6 overflow-hidden p-0",
