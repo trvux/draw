@@ -19,7 +19,7 @@ const buttonVariants = cva(
         float: "pointer-events-auto bg-popover text-popover-foreground shadow-island hover:bg-accent aria-expanded:bg-accent",
         // Nút phủ kín thẻ (stretched link): chữ là tên, vùng bấm là cả thẻ; vòng focus vẽ quanh thẻ.
         cover:
-          "block h-auto w-full justify-start rounded-none p-0 text-left after:absolute after:inset-0 after:rounded-xl focus-visible:ring-0 focus-visible:after:ring-2 focus-visible:after:ring-ring",
+          "block w-full justify-start rounded-none border-0 text-left text-[length:inherit] whitespace-normal select-text transition-none after:absolute after:inset-0 after:rounded-xl focus-visible:ring-0 focus-visible:after:ring-2 focus-visible:after:ring-ring active:translate-y-0",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
@@ -30,6 +30,8 @@ const buttonVariants = cva(
         icon: "size-9",
         float: "h-(--float-size) gap-2 px-3",
         "icon-float": "size-(--float-size)",
+        // Không đệm, không chiều cao cố định: nút trần như một dòng chữ.
+        cover: "h-auto gap-0 p-0",
         "icon-xs":
           "size-6 [&_svg:not([class*='size-'])]:size-3",
         "icon-sm":
