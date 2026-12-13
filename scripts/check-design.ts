@@ -8,7 +8,7 @@ const rules: [RegExp, string][] = [
   [/shadow-\[/, "arbitrary shadow: use shadow-island or shadow-modal"],
   [/text-\[\d/, "arbitrary text size: use text-xs/sm/base"],
   [/(?<![-\w])z-\[/, "arbitrary z-index: use the named layers in docs/design.md"],
-  [/\brounded-(none|sm|md|2xl|3xl)\b/, "radius off the scale: use rounded-lg (control), rounded-xl (container), rounded-dialog, rounded-full"],
+  [/\brounded-(none|sm|md|2xl|3xl)\b/, "radius off the scale: use rounded-lg (control), rounded-xl (container), rounded-dialog, rounded-pill"],
   [/\bfont-(bold|semibold|extrabold|black)\b/, "no bold: use text-foreground vs text-muted-foreground, or font-medium"],
   [/\btext-(lg|2xl|4xl|5xl)\b/, "type size off the scale: text-xs, text-sm, text-base, text-xl (text-3xl only for the wordmark)"],
   [/\brounded-full\b/, "pill shape: use rounded-pill (rounded-full only for true circles, mark with design-ok)"],
