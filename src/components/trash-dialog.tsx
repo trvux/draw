@@ -14,6 +14,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item"
 import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader, ResponsiveDialogTitle } from "@/components/ui/responsive-dialog"
 import { api, type Trashed } from "@/lib/api"
 import { nameOf, parentOf } from "@/lib/paths"
@@ -53,18 +54,14 @@ export function TrashDialog({
         {items.length === 0 && (
           <p className="py-8 text-center font-hand text-xl text-muted-foreground">Nothing in here</p>
         )}
-        <ul className="-mx-2 grid max-h-[60svh] gap-1 overflow-y-auto">
+        <ItemGroup className="-mx-2 max-h-[60svh] gap-1 overflow-y-auto">
           {items.map((item) => (
-            <li key={item.id} className="flex items-center gap-3 rounded-lg p-2 hover:bg-accent">
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-sidebar-accent text-sidebar-accent-foreground">
-                {item.dir ? <FolderIcon className="size-4" /> : <FileIcon className="size-4" />}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{nameOf(item.path)}</span>
-                <span className="block truncate text-xs text-muted-foreground">
-                  {parentOf(item.path) || "Top level"}
-                </span>
-              </span>
+            <Item key={item.id} role="listitem" variant="row" size="row">
+              <ItemMedia variant="tile">{item.dir ? <FolderIcon /> : <FileIcon />}</ItemMedia>
+              <ItemContent className="min-w-0 gap-0">
+                <ItemTitle className="w-full truncate">{nameOf(item.path)}</ItemTitle>
+                <ItemDescription className="truncate text-xs">{parentOf(item.path) || "Top level"}</ItemDescription>
+              </ItemContent>
               <Button
                 variant="secondary"
                 size="sm"
@@ -102,9 +99,9 @@ export function TrashDialog({
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
-            </li>
+            </Item>
           ))}
-        </ul>
+        </ItemGroup>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   )

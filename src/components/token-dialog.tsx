@@ -11,6 +11,7 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog"
 import { Input } from "@/components/ui/input"
+import { Item, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item"
 import { api, type Token } from "@/lib/api"
 import { timeAgo } from "@/lib/paths"
 
@@ -80,10 +81,12 @@ export function TokenDialog({ open, onClose }: { open: boolean; onClose: () => v
           <Button type="submit">Create token</Button>
         </form>
         {tokens.length > 0 && (
-          <ul className="-mx-2 grid max-h-[30svh] gap-1 overflow-y-auto">
+          <ItemGroup className="-mx-2 max-h-[30svh] gap-1 overflow-y-auto">
             {tokens.map((t) => (
-              <li key={t.id} className="flex items-center gap-3 rounded-lg p-2 hover:bg-accent">
-                <span className="min-w-0 flex-1 truncate font-medium">{t.name}</span>
+              <Item key={t.id} role="listitem" variant="row" size="row">
+                <ItemContent>
+                  <ItemTitle className="w-full truncate">{t.name}</ItemTitle>
+                </ItemContent>
                 <span className="text-xs text-muted-foreground">{timeAgo(t.created)}</span>
                 <Button
                   variant="ghost"
@@ -95,9 +98,9 @@ export function TokenDialog({ open, onClose }: { open: boolean; onClose: () => v
                 >
                   <Trash2Icon />
                 </Button>
-              </li>
+              </Item>
             ))}
-          </ul>
+          </ItemGroup>
         )}
       </ResponsiveDialogContent>
     </ResponsiveDialog>

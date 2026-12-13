@@ -11,6 +11,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
+import { ItemMedia } from "@/components/ui/item"
 import { Card } from "@/components/ui/card"
 import {
   Empty,
@@ -151,9 +152,9 @@ export function Library({ tree, view, actions }: { tree: Node[]; view: View; act
             {subfolders.map((node, i) => (
               <li key={node.path} className={enter} style={delay(i)} {...draggable(node.path)} {...dropInto(node.path, actions)}>
                 <Card className="relative flex-row items-center gap-3 p-2 transition-[background-color,scale] duration-200 hover:bg-accent active:scale-[0.98]">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-sidebar-accent text-sidebar-accent-foreground">
-                    <FolderIcon className="size-4" />
-                  </span>
+                  <ItemMedia variant="tile" className="size-10">
+                    <FolderIcon />
+                  </ItemMedia>
                   <div className="min-w-0 flex-1">
                     <button className={`block w-full truncate font-medium ${cover}`} onClick={() => actions.go({ type: "folder", path: node.path })}>
                       {node.name}

@@ -4,6 +4,7 @@ import { useTheme } from "@/components/theme-provider"
 import { Turnstile } from "@/components/turnstile"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { api, type Member, type Session } from "@/lib/api"
 
@@ -49,7 +50,7 @@ export function LoginPage({
             {creating ? "Create your account" : "Sign in"}
           </h2>
           <form className="grid gap-4" onSubmit={submit}>
-            <label className="grid gap-1.5 font-medium">
+            <Label className="grid items-stretch gap-1.5">
               Username
               <Input
                 name="username"
@@ -62,8 +63,8 @@ export function LoginPage({
                 autoFocus
                 required
               />
-            </label>
-            <label className="grid gap-1.5 font-medium">
+            </Label>
+            <Label className="grid items-stretch gap-1.5">
               Password
               <Input
                 key={String(creating)}
@@ -74,7 +75,7 @@ export function LoginPage({
                 placeholder={creating ? "At least 8 characters" : undefined}
                 required
               />
-            </label>
+            </Label>
             {session.siteKey && (
               <Turnstile key={attempt} siteKey={session.siteKey} dark={dark} onToken={setToken} onError={setError} />
             )}
