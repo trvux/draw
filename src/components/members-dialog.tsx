@@ -39,15 +39,15 @@ export function MembersDialog({ open, onClose }: { open: boolean; onClose: () =>
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Members</ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
-        <ItemGroup className="-mx-2 max-h-[60svh] gap-1 overflow-y-auto">
+        <ItemGroup className="-mx-2 w-auto max-h-[60svh] gap-1 overflow-y-auto">
           {members.map((member) => (
             <Item key={member.name} role="listitem" variant="row" size="row">
-              <Avatar>
+              <Avatar className="size-9">
                 <AvatarFallback className="bg-sidebar-accent font-medium text-sidebar-accent-foreground uppercase">
                   {member.name[0]}
                 </AvatarFallback>
               </Avatar>
-              <ItemContent>
+              <ItemContent className="min-w-0">
                 <ItemTitle className="w-full truncate">{member.name}</ItemTitle>
               </ItemContent>
               {member.admin ? (

@@ -42,7 +42,7 @@ const itemVariants = cva(
         outline: "border-border",
         muted: "border-transparent bg-muted/50",
         // Dòng trong danh sách của hộp thoại: hover tô accent.
-        row: "border-transparent hover:bg-accent",
+        row: "flex-nowrap border-transparent hover:bg-accent",
       },
       size: {
         default: "gap-2.5 px-3 py-2.5",

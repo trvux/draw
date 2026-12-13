@@ -81,10 +81,10 @@ export function TokenDialog({ open, onClose }: { open: boolean; onClose: () => v
           <Button type="submit">Create token</Button>
         </form>
         {tokens.length > 0 && (
-          <ItemGroup className="-mx-2 max-h-[30svh] gap-1 overflow-y-auto">
+          <ItemGroup className="-mx-2 w-auto max-h-[30svh] gap-1 overflow-y-auto">
             {tokens.map((t) => (
               <Item key={t.id} role="listitem" variant="row" size="row">
-                <ItemContent>
+                <ItemContent className="min-w-0">
                   <ItemTitle className="w-full truncate">{t.name}</ItemTitle>
                 </ItemContent>
                 <span className="text-xs text-muted-foreground">{timeAgo(t.created)}</span>

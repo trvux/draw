@@ -54,10 +54,10 @@ export function TrashDialog({
         {items.length === 0 && (
           <p className="py-8 text-center font-hand text-xl text-muted-foreground">Nothing in here</p>
         )}
-        <ItemGroup className="-mx-2 max-h-[60svh] gap-1 overflow-y-auto">
+        <ItemGroup className="-mx-2 w-auto max-h-[60svh] gap-1 overflow-y-auto">
           {items.map((item) => (
             <Item key={item.id} role="listitem" variant="row" size="row">
-              <ItemMedia variant="tile">{item.dir ? <FolderIcon /> : <FileIcon />}</ItemMedia>
+              <ItemMedia variant="tile" className="self-center group-has-data-[slot=item-description]/item:translate-y-0">{item.dir ? <FolderIcon /> : <FileIcon />}</ItemMedia>
               <ItemContent className="min-w-0 gap-0">
                 <ItemTitle className="w-full truncate">{nameOf(item.path)}</ItemTitle>
                 <ItemDescription className="truncate text-xs">{parentOf(item.path) || "Top level"}</ItemDescription>
