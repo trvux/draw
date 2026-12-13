@@ -22,6 +22,7 @@ import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Toggle } from "@/components/ui/toggle"
+import { Island } from "@/components/ui/island"
 import { Kbd } from "@/components/ui/kbd"
 import { Separator } from "@/components/ui/separator"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -81,7 +82,7 @@ export function Toolbar({ api }: { api: Api | null }) {
   }
 
   return (
-    <div className="pointer-events-auto flex h-(--float-size) items-center gap-0.5 rounded-full bg-popover px-0.5 font-sans text-popover-foreground shadow-island">
+    <Island className="gap-0.5 px-0.5">
       <Tip label={state.locked ? "Unlock tool" : "Keep tool active"} keys="Q">
         <Toggle
           variant="tool"
@@ -138,7 +139,7 @@ export function Toolbar({ api }: { api: Api | null }) {
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-    </div>
+    </Island>
   )
 }
 

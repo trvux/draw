@@ -2,6 +2,7 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types"
 import { MapIcon } from "lucide-react"
 import { useEffect, useRef, useState, type PointerEvent } from "react"
 
+import { Island } from "@/components/ui/island"
 import { Toggle } from "@/components/ui/toggle"
 
 const W = 220
@@ -104,25 +105,26 @@ export function Minimap({ editor, dark }: { editor: { current: Api | null }; dar
   return (
     <div className="pointer-events-none absolute bottom-(--float-edge) left-(--float-after-history) z-3 hidden flex-col items-start gap-2 font-sans group-has-[.excalidraw--mobile]/editor:hidden compact:flex">
       {open && (
-        <canvas
-          ref={canvas}
-          style={{ width: W, height: H }}
-          className="pointer-events-auto cursor-crosshair touch-none rounded-xl bg-popover shadow-island"
-          aria-label="Minimap"
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId)
-            go(e)
-          }}
-          onPointerMove={go}
-        />
+        <Island variant="panel" asChild className="cursor-crosshair touch-none">
+          <canvas
+            ref={canvas}
+            style={{ width: W, height: H }}
+            aria-label="Minimap"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId)
+              go(e)
+            }}
+            onPointerMove={go}
+          />
+        </Island>
       )}
       <Toggle
-        size="icon"
+        variant="float"
+        size="icon-float"
         title={open ? "Hide minimap" : "Show minimap"}
         aria-label="Minimap"
         pressed={open}
         onPressedChange={setOpen}
-        className="pointer-events-auto size-(--float-size) rounded-full bg-popover shadow-island aria-pressed:bg-accent"
       >
         <MapIcon />
       </Toggle>
