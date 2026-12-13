@@ -15,7 +15,7 @@ function SaveStatus() {
   const state = useSyncExternalStore(saveState.subscribe, saveState.get)
   return (
     <span role="status" title={LABEL[state]} className="grid size-6 shrink-0 place-items-center">
-      <span className={`size-2 rounded-full transition-colors ${DOT[state]}`} />
+      <span className={`size-2 rounded-full transition-colors ${DOT[state]}`} />{/* design-ok: circle */}
       <span className="sr-only">{LABEL[state]}</span>
     </span>
   )

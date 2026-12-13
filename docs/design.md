@@ -17,7 +17,8 @@ Source of truth: `src/index.css` (tokens) and `src/components/ui/` (shadcn, radi
 | Control (inside a container) | `rounded-lg` | 10px | menu items, inputs, sidebar items, tiles |
 | Container (padding 4px) | `rounded-xl` | 14px = 10 + 4 | cards, popovers, menus, command palette, Excalidraw islands |
 | Dialog | `rounded-dialog` | 24px | dialogs, alert dialogs |
-| Standalone pill | `rounded-full` | – | buttons, chips, dots, avatars |
+| Standalone pill | `rounded-pill` | `--radius-pill` (9999px) | buttons, toolbars, segmented controls, islands |
+| True circle | `rounded-full` | – | dots, avatars, slider thumbs (only inside `ui/` or marked `design-ok`) |
 
 Rules:
 - A container whose children are pills is itself a pill (back/name bar, minimap button).
@@ -82,7 +83,7 @@ lucide-react. `size-4` (16) in controls, `size-5` (20) for page-level actions, `
 | Help | bottom right | circle |
 | Library button | top right | secondary pill; calls `toggleSidebar`, stock trigger hidden |
 
-Choice groups in the panel are segmented controls: `rounded-full bg-muted p-0.5` track, `Button variant="toggle"` inside (off = muted text, on = `bg-background` + island ring, never solid ink). Options show a preview icon (`prop-icons.tsx`) with the name in `title`/`aria-label`.
+Choice groups in the panel are segmented controls: `rounded-pill bg-muted p-0.5` track (`ToggleGroup variant="segmented"`) (off = muted text, on = `bg-background` + island ring, never solid ink). Options show a preview icon (`prop-icons.tsx`) with the name in `title`/`aria-label`.
 | Minimap toggle | right of undo/redo, bottom row | circle |
 | Minimap panel | above its toggle | `rounded-xl` |
 

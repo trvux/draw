@@ -11,12 +11,12 @@ const toggleVariants = cva(
         // Bật = nền accent.
         default: "rounded-lg hover:bg-accent aria-pressed:bg-accent aria-checked:bg-accent",
         // Công cụ trên thanh nổi: bật = viên thuốc màu ink.
-        tool: "rounded-full hover:bg-accent aria-pressed:bg-primary aria-checked:bg-primary aria-pressed:text-primary-foreground aria-checked:text-primary-foreground aria-pressed:hover:bg-primary/90 aria-checked:hover:bg-primary/90",
+        tool: "rounded-pill hover:bg-accent aria-pressed:bg-primary aria-checked:bg-primary aria-pressed:text-primary-foreground aria-checked:text-primary-foreground aria-pressed:hover:bg-primary/90 aria-checked:hover:bg-primary/90",
         // Thanh chọn (segmented): tắt = chữ xám trên nền muted, bật = nền sáng nổi lên bằng viền mảnh.
         segmented:
-          "rounded-full text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-checked:bg-background aria-pressed:text-foreground aria-checked:text-foreground aria-pressed:shadow-island aria-checked:shadow-island",
+          "rounded-pill text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-checked:bg-background aria-pressed:text-foreground aria-checked:text-foreground aria-pressed:shadow-island aria-checked:shadow-island",
         // Nút bật/tắt đứng riêng trên khung vẽ: cùng bề mặt với Island.
-        float: "pointer-events-auto rounded-full bg-popover shadow-island hover:bg-accent aria-pressed:bg-accent",
+        float: "pointer-events-auto rounded-pill bg-popover shadow-island hover:bg-accent aria-pressed:bg-accent",
         // Ô mẫu màu: bật = vòng ring.
         swatch: "rounded-lg border aria-pressed:ring-2 aria-checked:ring-2 aria-pressed:ring-ring aria-checked:ring-ring",
       },

@@ -418,7 +418,7 @@ function Choices({
       spacing={0.5}
       value={value}
       onValueChange={(v) => v && onPick(v)}
-      className="w-full rounded-full bg-muted p-0.5"
+      className="w-full rounded-pill bg-muted p-0.5"
     >
       {options.map(([v, label, icon]) => (
         <ToggleGroupItem key={v} value={v} size="sm" aria-label={label} title={label} className="flex-1 px-1">

@@ -24,6 +24,8 @@
     --color-warning: var(--warning);
     --color-info: var(--info);
     --radius-dialog: 1.5rem;
+    /* Viên thuốc: nút, thanh nổi, thanh chọn. Đổi một dòng này để đổi ngôn ngữ hình dạng (vd 0.625rem = vuông bo nhẹ). */
+    --radius-pill: 9999px;
     /* Chuyển động: một thời lượng, một đường cong cho mọi transition. */
     --default-transition-duration: 200ms;
     --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
