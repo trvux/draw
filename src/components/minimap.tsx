@@ -105,20 +105,18 @@ export function Minimap({ editor, dark }: { editor: { current: Api | null }; dar
   return (
     <div className="pointer-events-none absolute bottom-(--float-edge) left-(--float-after-history) z-3 hidden flex-col items-start gap-2 font-sans group-has-[.excalidraw--mobile]/editor:hidden compact:flex">
       {open && (
-        <Island
-          variant="panel"
-          asChild
-          className="cursor-crosshair touch-none"
-        ><canvas
-          ref={canvas}
-          style={{ width: W, height: H }}
-          aria-label="Minimap"
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId)
-            go(e)
-          }}
-          onPointerMove={go}
-        /></Island>
+        <Island variant="panel" asChild className="cursor-crosshair touch-none">
+          <canvas
+            ref={canvas}
+            style={{ width: W, height: H }}
+            aria-label="Minimap"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId)
+              go(e)
+            }}
+            onPointerMove={go}
+          />
+        </Island>
       )}
       <Toggle
         variant="float"
