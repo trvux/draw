@@ -89,6 +89,8 @@
     --float-after-menu: 3.5rem;
     --float-pill-min: 3.75rem;
     --float-after-history: 15rem;
+    /* Nửa bề rộng thanh công cụ ở giữa (đo theo Toolbar): thanh tên bên trái không được chạm vào nó. */
+    --toolbar-half-width: 275px;
 }
 
 .dark {
