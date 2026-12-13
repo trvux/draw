@@ -117,6 +117,7 @@ export function Minimap({ editor, dark }: { editor: { current: Api | null }; dar
         />
       )}
       <Toggle
+        size="icon"
         title={open ? "Hide minimap" : "Show minimap"}
         aria-label="Minimap"
         pressed={open}
