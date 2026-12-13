@@ -13,7 +13,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { Item, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item"
 import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader, ResponsiveDialogTitle } from "@/components/ui/responsive-dialog"
 import { api, type Member } from "@/lib/api"
 
@@ -37,13 +39,17 @@ export function MembersDialog({ open, onClose }: { open: boolean; onClose: () =>
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Members</ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
-        <ul className="-mx-2 grid max-h-[60svh] gap-1 overflow-y-auto">
+        <ItemGroup className="-mx-2 w-auto max-h-[60svh] gap-1 overflow-y-auto">
           {members.map((member) => (
-            <li key={member.name} className="flex min-h-12 items-center gap-3 rounded-lg p-2 hover:bg-accent">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sidebar-accent font-medium text-sidebar-accent-foreground uppercase">
-                {member.name[0]}
-              </span>
-              <span className="min-w-0 flex-1 truncate font-medium">{member.name}</span>
+            <Item key={member.name} role="listitem" variant="row" size="row">
+              <Avatar className="size-9">
+                <AvatarFallback className="bg-sidebar-accent font-medium text-sidebar-accent-foreground uppercase">
+                  {member.name[0]}
+                </AvatarFallback>
+              </Avatar>
+              <ItemContent className="min-w-0">
+                <ItemTitle className="w-full truncate">{member.name}</ItemTitle>
+              </ItemContent>
               {member.admin ? (
                 <span className="text-xs text-muted-foreground">Admin</span>
               ) : (
@@ -75,9 +81,9 @@ export function MembersDialog({ open, onClose }: { open: boolean; onClose: () =>
                   </AlertDialogContent>
                 </AlertDialog>
               )}
-            </li>
+            </Item>
           ))}
-        </ul>
+        </ItemGroup>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   )

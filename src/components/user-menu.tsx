@@ -14,6 +14,7 @@ import {
   ResponsiveMenuSeparator,
   ResponsiveMenuTrigger,
 } from "@/components/ui/responsive-menu"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { SidebarMenuButton, useSidebar } from "@/components/ui/sidebar"
 import { api } from "@/lib/api"
 import { useUser } from "@/lib/session"
@@ -43,9 +44,9 @@ export function UserMenu({ onOpenMembers }: { onOpenMembers: () => void }) {
       <ResponsiveMenu>
         <ResponsiveMenuTrigger asChild>
           <SidebarMenuButton className="px-1.5" aria-label={`Account: ${user.name}`}>
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-medium text-primary-foreground uppercase">
-              {user.name[0]}
-            </span>
+            <Avatar size="sm">
+              <AvatarFallback className="bg-primary text-xs font-medium text-primary-foreground uppercase">{user.name[0]}</AvatarFallback>
+            </Avatar>
             <span className="min-w-0 flex-1 truncate font-medium">{user.name}</span>
             <ChevronsUpDownIcon className="text-muted-foreground" />
           </SidebarMenuButton>
