@@ -16,16 +16,16 @@
 @theme inline {
     /* Độ nổi lấy nguyên từ Excalidraw: "đảo" cho mọi thứ nổi, "modal" cho hộp thoại. */
     --shadow-island: var(--float-shadow);
-    --shadow-modal: 0 0 0 1px var(--border), 0 16px 40px rgb(0 0 0 / 0.14);
+    --shadow-modal: var(--modal-shadow);
     --font-hand: 'Draw Hand', cursive;
     --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
     --color-brand: var(--brand);
     --color-success: var(--success);
     --color-warning: var(--warning);
     --color-info: var(--info);
-    --radius-dialog: 1.5rem;
+    --radius-dialog: var(--dialog-size);
     /* Viên thuốc: nút, thanh nổi, thanh chọn. Đổi một dòng này để đổi ngôn ngữ hình dạng (vd 0.625rem = vuông bo nhẹ). */
-    --radius-pill: 9999px;
+    --radius-pill: var(--pill-size);
     /* Chuyển động: một thời lượng, một đường cong cho mọi transition. */
     --default-transition-duration: 200ms;
     --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -83,6 +83,10 @@
     --warning: #d29a1a;
     --info: #4b7bd6;
     /* Điều khiển nổi trong khung vẽ (xem docs/design.md). Số đo theo giao diện của Excalidraw. */
+    /* Giá trị gốc của hình dạng và bóng. Nằm ở :root (không inline vào utility) để Style tuner đổi được lúc chạy. */
+    --pill-size: 9999px;
+    --dialog-size: 1.5rem;
+    --modal-shadow: 0 0 0 1px var(--border), 0 16px 40px rgb(0 0 0 / 0.14);
     --float-shadow: 0 0 0 1px var(--border), 0 1px 2px rgb(0 0 0 / 0.06);
     --float-size: 2.25rem;
     --float-edge: 1rem;
