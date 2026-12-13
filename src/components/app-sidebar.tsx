@@ -11,6 +11,7 @@ import { useState } from "react"
 
 import { ItemMenu } from "@/components/item-menu"
 import { UserMenu } from "@/components/user-menu"
+import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Kbd } from "@/components/ui/kbd"
 import {
@@ -63,11 +64,15 @@ function Folder({ node, active, actions }: { node: Node; active: string; actions
           </SidebarMenuButton>
           {/* Mũi tên nằm đè lên icon folder, để hàng nào cũng thẳng với Home và Trash. */}
           {children.length > 0 && (
-            <CollapsibleTrigger
-              className="absolute top-1.5 left-1.5 grid size-6 place-items-center rounded-lg text-muted-foreground opacity-0 group-hover/menu-item:opacity-100 hover:bg-sidebar-accent focus-visible:bg-sidebar focus-visible:opacity-100 max-md:opacity-100"
-              aria-label={`Expand ${node.name}`}
-            >
-              <ChevronRightIcon className={`size-3.5 transition-transform ${open ? "rotate-90" : ""}`} />
+            <CollapsibleTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="absolute top-1.5 left-1.5 text-muted-foreground opacity-0 group-hover/menu-item:opacity-100 hover:bg-sidebar-accent focus-visible:bg-sidebar focus-visible:opacity-100 max-md:opacity-100"
+                aria-label={`Expand ${node.name}`}
+              >
+                <ChevronRightIcon className={`transition-transform ${open ? "rotate-90" : ""}`} />
+              </Button>
             </CollapsibleTrigger>
           )}
           <ItemMenu node={node} actions={actions}>

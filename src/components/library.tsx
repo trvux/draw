@@ -11,7 +11,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
-import { ItemMedia } from "@/components/ui/item"
+import { ItemContent, ItemDescription, ItemMedia } from "@/components/ui/item"
 import { Card } from "@/components/ui/card"
 import {
   Empty,
@@ -148,16 +148,16 @@ export function Library({ tree, view, actions }: { tree: Node[]; view: View; act
           <ul className="mb-8 grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-4">
             {subfolders.map((node, i) => (
               <li key={node.path} className={enter} style={delay(i)} {...draggable(node.path)} {...dropInto(node.path, actions)}>
-                <Card className="relative flex-row items-center gap-3 p-2 transition-[background-color,scale] duration-200 hover:bg-accent active:scale-[0.98]">
+                <Card hover="tint" className="relative flex-row items-center gap-3 p-2">
                   <ItemMedia variant="tile" className="size-10">
                     <FolderIcon />
                   </ItemMedia>
-                  <div className="min-w-0 flex-1">
+                  <ItemContent className="min-w-0 gap-0">
                     <Button variant="cover" size="cover" className="truncate" onClick={() => actions.go({ type: "folder", path: node.path })}>
                       {node.name}
                     </Button>
-                    <p className="text-xs text-muted-foreground">{count(drawings(node.children!).length)}</p>
-                  </div>
+                    <ItemDescription className="text-xs">{count(drawings(node.children!).length)}</ItemDescription>
+                  </ItemContent>
                   <MenuButton node={node} actions={actions} />
                 </Card>
               </li>
@@ -171,7 +171,7 @@ export function Library({ tree, view, actions }: { tree: Node[]; view: View; act
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-4">
           {files.map((node, i) => (
             <li key={node.path} className={enter} style={delay(subfolders.length + i)} {...draggable(node.path)}>
-              <Card className="group/card relative gap-0 overflow-hidden p-0 transition-[box-shadow,translate,scale] duration-200 ease-out hover:-translate-y-1 hover:shadow-modal active:scale-[0.98] motion-reduce:hover:translate-y-0">
+              <Card hover="lift" className="relative gap-0 overflow-hidden p-0">
                 <div className="grid aspect-[4/3] place-items-center overflow-hidden border-b bg-white p-2">
                   <div className="relative size-full transition-transform duration-300 ease-out motion-safe:group-hover/card:scale-105">
                     <Thumbnail key={node.updated} node={node} />

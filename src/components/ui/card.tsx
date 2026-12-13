@@ -4,14 +4,22 @@ import { cn } from "@/lib/utils"
 function Card({
   className,
   size = "default",
+  hover,
   ...props
-}: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
+}: React.ComponentProps<"div"> & {
+  size?: "default" | "sm"
+  // Thẻ bấm được: "tint" tô accent, "lift" nổi lên với bóng modal.
+  hover?: "tint" | "lift"
+}) {
   return (
     <div
       data-slot="card"
       data-size={size}
       className={cn(
         "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card shadow-island py-(--card-spacing) text-sm text-card-foreground dark:ring-1 dark:ring-border [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
+        hover && "transition-[background-color,box-shadow,translate,scale] duration-200 ease-out active:scale-[0.98]",
+        hover === "tint" && "hover:bg-accent",
+        hover === "lift" && "hover:-translate-y-1 hover:shadow-modal motion-reduce:hover:translate-y-0",
         className
       )}
       {...props}
