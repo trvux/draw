@@ -15,7 +15,7 @@ import { EDGES, FILL, HEAD, ROUGH, STYLE, WIDTH } from "@/components/prop-icons"
 import { Island } from "@/components/ui/island"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
-import { Toggle } from "@/components/ui/toggle"
+import { Swatch } from "@/components/ui/swatch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { BACKGROUND, SHADES, STROKE } from "@/lib/palette"
@@ -337,21 +337,15 @@ function Swatches({ colors, value, onPick }: { colors: string[]; value: string; 
   return (
     <div className="flex gap-1.5">
       {colors.map((c) => (
-        <Toggle
+        <Swatch
           key={c}
-          variant="swatch"
-          size="swatch"
+          color={c === "transparent" ? undefined : c}
           aria-label={c === "transparent" ? "Transparent" : c}
           pressed={value === c}
           onPressedChange={() => onPick(c)}
         >
-          {c === "transparent" ? (
-            <MinusIcon className="size-4 text-muted-foreground" />
-          ) : (
-            // Excalidraw đảo màu nét ở chế độ tối; ô mẫu đảo theo để khớp màu thấy trên canvas.
-            <span className="size-full rounded-lg dark:[filter:invert(93%)_hue-rotate(180deg)]" style={{ background: c }} />
-          )}
-        </Toggle>
+          {c === "transparent" ? <MinusIcon className="size-4 text-muted-foreground" /> : undefined}
+        </Swatch>
       ))}
       <ColourPicker value={value} custom={!colors.includes(value) && value !== "transparent"} onPick={onPick} />
     </div>
@@ -366,21 +360,15 @@ function ColourPicker({ value, custom, onPick }: { value: string; custom: boolea
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Toggle variant="swatch" size="swatch" aria-label="More colours" pressed={custom} className="text-muted-foreground">
-          {custom ? (
-            <span className="size-full dark:[filter:invert(93%)_hue-rotate(180deg)]" style={{ background: value }} />
-          ) : (
-            <PlusIcon className="size-4" />
-          )}
-        </Toggle>
+        <Swatch aria-label="More colours" pressed={custom} color={custom ? value : undefined} className="text-muted-foreground">
+          {custom ? undefined : <PlusIcon className="size-4" />}
+        </Swatch>
       </PopoverTrigger>
       <PopoverContent side="right" align="start" className="w-auto gap-3 p-3">
         <div className="grid grid-cols-9 gap-1">
           {SHADES.map((col) =>
             col.map((c) => (
-              <Toggle key={c} variant="swatch" size="swatch-sm" aria-label={c} pressed={value === c} onPressedChange={() => onPick(c)}>
-                <span className="block size-full dark:[filter:invert(93%)_hue-rotate(180deg)]" style={{ background: c }} />
-              </Toggle>
+              <Swatch key={c} color={c} size="swatch-sm" aria-label={c} pressed={value === c} onPressedChange={() => onPick(c)} />
             ))
           )}
         </div>

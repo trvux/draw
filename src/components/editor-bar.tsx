@@ -5,22 +5,16 @@ import { cn } from "@/lib/utils"
 
 import { Button } from "@/components/ui/button"
 import { Island } from "@/components/ui/island"
+import { StatusDot } from "@/components/ui/status-dot"
 import { saveState } from "@/lib/api"
 import { nameOf, parentOf } from "@/lib/paths"
 
 const LABEL = { saved: "Saved", saving: "Saving…", error: "Not saved" }
-const DOT = { saved: "bg-success", saving: "bg-warning animate-pulse", error: "bg-destructive" }
-
-const dot = "size-2 rounded-full transition-colors" // design-ok: true circle
+const STATUS = { saved: "success", saving: "warning", error: "destructive" } as const
 
 function SaveStatus() {
   const state = useSyncExternalStore(saveState.subscribe, saveState.get)
-  return (
-    <span role="status" title={LABEL[state]} className="grid size-6 shrink-0 place-items-center">
-      <span className={`${dot} ${DOT[state]}`} />
-      <span className="sr-only">{LABEL[state]}</span>
-    </span>
-  )
+  return <StatusDot status={STATUS[state]} label={LABEL[state]} />
 }
 
 /** "Đảo" nổi trong khung vẽ: quay lại, tên bản vẽ, trạng thái lưu. */
