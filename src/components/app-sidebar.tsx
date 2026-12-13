@@ -68,10 +68,10 @@ function Folder({ node, active, actions }: { node: Node; active: string; actions
               <Button
                 variant="ghost"
                 size="icon-xs"
-                className="absolute top-1.5 left-1.5 text-muted-foreground opacity-0 group-hover/menu-item:opacity-100 hover:bg-sidebar-accent focus-visible:bg-sidebar focus-visible:opacity-100 max-md:opacity-100"
+                className="absolute top-1.5 left-1.5 rounded-lg text-muted-foreground opacity-0 group-hover/menu-item:opacity-100 hover:bg-sidebar-accent focus-visible:bg-sidebar focus-visible:opacity-100 max-md:opacity-100"
                 aria-label={`Expand ${node.name}`}
               >
-                <ChevronRightIcon className={`transition-transform ${open ? "rotate-90" : ""}`} />
+                <ChevronRightIcon className={`size-3.5 transition-transform ${open ? "rotate-90" : ""}`} />
               </Button>
             </CollapsibleTrigger>
           )}
