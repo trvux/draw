@@ -1,33 +1,57 @@
 # draw
 
-Excalidraw tự host, có project/folder. Mỗi bản vẽ là một file `.excalidraw` trên server.
+Self-hosted Excalidraw with projects and folders, a command line and an MCP server, so you and your AI agents can
+work on the same canvas. Each drawing is one `.excalidraw` file on your server.
 
-## Chạy local
+- Agents and scripts write diagrams from a few lines of text, and read your hand edits back
+- Freehand pen, image annotation, PNG/SVG export
+- mp4 from a series of drawings, and 2D physics animation
+- Accounts with separate drawings
+
+## Self-host
+
+```sh
+git clone https://github.com/u-huey/draw && cd draw
+docker build -t draw .
+HASH=$(docker run --rm caddy:2-alpine caddy hash-password --plaintext 'choose-a-password' | tr -d '\r')
+docker run -d -p 3000:3000 -v draw-data:/data -e PASSWORD_HASH="$HASH" draw
+```
+
+Open http://localhost:3000 and sign in as `vux`, the built-in admin name. On a public server, put it behind an HTTPS
+reverse proxy (`deploy/` has the Caddy setup used for draw.phren.dev; change the domains and image names).
+
+## Development
 
 ```sh
 bun install
-bun run server   # API ở :3000
-bun run dev      # giao diện
+bun run server   # API on :3000
+bun run dev      # web UI
 ```
 
-## Quy trình
+To try a production build locally: `bun run build && ./scripts/serve-local.sh` (test password in `.env.example`).
 
-issue → branch → PR → CI xanh → squash merge vào `main`.
+## Releases
 
-| Sự kiện | Kết quả |
+issue → branch → PR → green CI → squash merge into `main`.
+
+| Event | Result |
 |---|---|
-| Merge vào `main` | image `:staging`, lên draw-staging.phren.dev |
-| Publish release `vX.Y.Z` | image `:latest`, lên draw.phren.dev |
+| Merge into `main` | `:staging` image, deployed to draw-staging.phren.dev |
+| Publish release `vX.Y.Z` | `:latest` image, deployed to draw.phren.dev |
 
-Server tự kéo image mới mỗi phút (`deploy/`). Rollback: sửa tag trong `compose.yml` thành phiên bản cũ.
+The server pulls new images every minute (`deploy/`). To roll back, change the tag in `compose.yml` to an older version.
 
-## Chữ tiếng Việt
+## Vietnamese text
 
-Excalifont thiếu phần lớn chữ tiếng Việt. `scripts/vietnamese-font.py` ghép chúng vào chính font Latin gốc (© Excalidraw, giấy phép OFL), lấy dấu và chỗ đặt dấu từ các chữ `á â ă` có sẵn, giữ nguyên kerning, và báo lỗi nếu dấu chồng lấn. Kết quả `public/vi/excalifont.woff2` được `scripts/vite-vietnamese-font.ts` cắm vào Excalidraw lúc build, nên ảnh SVG xuất ra cũng có đủ chữ.
+Excalifont lacks most Vietnamese characters. `scripts/vietnamese-font.py` composes them into the original Latin font
+(© Excalidraw, OFL license), taking marks and their placement from the existing `á â ă`, keeps kerning, and fails if
+marks overlap. `scripts/vite-vietnamese-font.ts` plugs the result, `public/vi/excalifont.woff2`, into Excalidraw at
+build time, so exported SVG images have the characters too.
 
 ## Accounts
 
-Anyone can create an account; each person only sees their own drawings. `vux` is the admin and can remove members.
+Anyone can create an account; each person only sees their own drawings. `vux` is the admin and can remove members. Members are limited to 200 MB each,
+and the server to 20 accounts.
 
 Settings, in `/opt/draw/.env` on the server:
 
@@ -35,8 +59,6 @@ Settings, in `/opt/draw/.env` on the server:
 |---|---|
 | `PASSWORD_HASH` | Admin password. Set it with `/opt/draw/set-password`. |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile widget. Without them sign-up stays closed. |
-
-To try it locally: `bun run build && ./scripts/serve-local.sh` (test password in `.env.example`).
 
 ## Command line
 
@@ -111,10 +133,15 @@ Limits: script 64 KB, 1920x1080, 60 s and 1800 frames, 300 bodies, 300 joints, 5
 ## MCP
 
 For AI apps: add `https://<your server>/mcp` as a remote MCP server. The app opens your browser; sign in and press
-**Allow**. It offers two tools, `put` and `get`.
+**Allow**. It offers four tools: `put`, `get`, `pen` (freehand strokes and annotations) and `look` (the drawing as an
+image). Video and animation are command line only.
 
 Claude Code: `claude mcp add --transport http draw https://<your server>/mcp`, then `/mcp` to sign in.
 
 Apps without sign-in can send a token from the account menu → Connect apps as `Authorization: Bearer <token>`.
 
 The server runs the `draw` binary for this; the Docker image includes it. Locally, install the command line first.
+
+## License
+
+[MIT](LICENSE). The bundled Excalidraw fonts keep their own licenses.
