@@ -268,8 +268,8 @@ function Editor({
           <MainMenu.Separator />
           <MainMenu.DefaultItems.ChangeCanvasBackground />
           <MainMenu.Separator />
-          <MainMenu.ItemLink href="https://github.com/trvux/draw" icon={<GitBranchIcon />}>GitHub</MainMenu.ItemLink>
-          <MainMenu.ItemLink href="https://x.com/_trvux" icon={<UserPlusIcon />}>Follow me</MainMenu.ItemLink>
+          <MainMenu.ItemLink href="https://github.com/u-huey/draw" icon={<GitBranchIcon />}>GitHub</MainMenu.ItemLink>
+          <MainMenu.ItemLink href="https://x.com/u_yhuey" icon={<UserPlusIcon />}>Follow me</MainMenu.ItemLink>
           <MainMenu.Item onSelect={onRename} icon={<PencilIcon />}>Rename</MainMenu.Item>
           <MainMenu.Item onSelect={signOut} icon={<LogOutIcon />}>Sign out</MainMenu.Item>
         </MainMenu>
